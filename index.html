@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tofik i Oreo — Lobby</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#18251d;font-family:Arial,sans-serif;color:white}
+canvas{display:block}
+#menu{
+ position:fixed;inset:0;z-index:5;
+ display:flex;align-items:center;
+ justify-content:flex-start;padding:7%;
+ pointer-events:none;
+ background:linear-gradient(90deg,rgba(8,20,13,.85),rgba(8,20,13,.35),transparent);
+}
+.panel{pointer-events:auto;max-width:390px;width:100%}
+h1{
+ font-size:clamp(38px,7vw,72px);line-height:.95;
+ margin:0 0 12px;color:#c5f58a;
+ text-shadow:3px 4px #31552c;
+}
+.subtitle{font-size:17px;color:#e3f2d9;margin-bottom:30px}
+button{
+ width:100%;padding:16px;margin:7px 0;
+ border:0;border-radius:12px;
+ background:#83c957;color:#17301a;
+ font-weight:bold;font-size:18px;cursor:pointer;
+ box-shadow:0 5px 0 #477d37;
+}
+button:active{transform:translateY(4px);box-shadow:none}
+.secondary{background:#e5e5c4;box-shadow:0 5px 0 #a2a27d}
+#hint{
+ position:fixed;bottom:15px;left:0;right:0;
+ text-align:center;color:#e4eedc;
+ text-shadow:1px 2px 3px #000;
+ font-size:13px;pointer-events:none;z-index:4
+}
+#settings,#message{
+ display:none;position:fixed;inset:0;z-index:10;
+ background:#0009;align-items:center;justify-content:center;padding:20px
+}
+.dialog{
+ background:#25472e;border:2px solid #9bdc77;
+ padding:25px;border-radius:18px;width:min(380px,100%);
+ text-align:center
+}
+.dialog h2{color:#c5f58a}
+.dialog button{margin-top:12px}
+#startScreen{display:block}
+#gameScreen{display:none}
+@media(max-width:600px){
+ #menu{align-items:flex-end;padding:25px 22px 65px;
+ background:linear-gradient(0deg,rgba(8,20,13,.95),transparent 90%)}
+ .panel{max-width:none}
+ h1{font-size:46px}
+ button{padding:13px}
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+ <div class="panel">
+  <div id="startScreen">
+   <h1>TOFIK<br>& OREO</h1>
+   <div class="subtitle">Wielka przygoda zaczyna się tutaj 🥒</div>
+   <button onclick="play()">▶ GRAJ</button>
+   <button class="secondary" onclick="showSettings()">⚙ USTAWIENIA</button>
+   <button class="secondary" onclick="exitGame()">WYJDŹ</button>
+  </div>
+  <div id="gameScreen">
+   <h1>WITAJ!</h1>
+   <div class="subtitle">Lobby jest gotowe. Następny etap to właściwa gra!</div>
+   <button onclick="backToMenu()">↩ POWRÓT DO MENU</button>
+  </div>
+ </div>
+</div>
+
+<div id="settings">
+ <div class="dialog">
+  <h2>⚙ Ustawienia</h2>
+  <p>Jakość grafiki</p>
+  <button onclick="setQuality('high')">Wysoka</button>
+  <button onclick="setQuality('low')" class="secondary">Niska — lepsza wydajność</button>
+  <button class="secondary" onclick="hideSettings()">ZAMKNIJ</button>
+ </div>
+</div>
+
+<div id="message">
+ <div class="dialog">
+  <h2>🐹 Tofik i Oreo</h2>
+  <p id="messageText"></p>
+  <button onclick="closeMessage()">OK</button>
+ </div>
+</div>
+
+<div id="hint">Przeciągaj palcem lub myszką, aby obracać kamerę</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9cc9d0);
+scene.fog=new THREE.Fog(0x9cc9d0,16,32);
+
+const camera=new THREE.PerspectiveCamera(
+ 60,innerWidth/innerHeight,.1,100
+);
+camera.position.set(7,5,9);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// ŚWIATŁO
+scene.add(new THREE.HemisphereLight(0xffffff,0x596c45,2));
+
+const sun=new THREE.DirectionalLight(0xfff1d5,2.4);
+sun.position.set(-5,10,7);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+// MATERIAŁY
+function mat(color,roughness=0.85){
+ return new THREE.MeshStandardMaterial({color,roughness});
+}
+const green=mat(0x789d58);
+const floorMat=mat(0xc9a879);
+const wallMat=mat(0xe5d9bb);
+const wood=mat(0x97633d);
+const dark=mat(0x42372e);
+const white=mat(0xf1eee2);
+const black=mat(0x25221f);
+const brown=mat(0x9b6845);
+
+// POMOCNICZE
+function box(w,h,d,x,y,z,material){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+function sphere(x,y,z,sx,sy,sz,material){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(1,24,16),material
+ );
+ mesh.position.set(x,y,z);
+ mesh.scale.set(sx,sy,sz);
+ mesh.castShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+function cylinder(x,y,z,r1,r2,h,material){
+ const mesh=new THREE.Mesh(
+  new THREE.CylinderGeometry(r1,r2,h,16),material
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+
+// PODŁOGA I ŚCIANY
+box(20,.3,20,0,-.2,0,floorMat);
+box(20,8,.3,0,3.8,-7,wallMat);
+box(.3,8,20,-7,3.8,0,wallMat);
+
+// LISTWY
+box(20,.18,.2,0,.05,-6.8,wood);
+box(.2,.18,20,-6.8,.05,0,wood);
+
+// OKNO
+box(3.2,2.5,.18,-2.5,4,-6.7,white);
+box(2.9,2.2,.1,-2.5,4,-6.55,mat(0x9ed3df));
+box(.12,2.2,.15,-2.5,4,-6.4,white);
+box(2.9,.12,.15,-2.5,4,-6.4,white);
+
+// SŁOŃCE ZA OKNEM
+sphere(-3.3,4.7,-6.35,.35,.35,.1,mat(0xffd66e));
+
+// DYWAN
+const rug=new THREE.Mesh(
+ new THREE.CylinderGeometry(3,3,.08,64),mat(0x668d50)
+);
+rug.position.set(0,.01,0);
+rug.receiveShadow=true;
+scene.add(rug);
+
+// KLATKA
+box(4,1.8,2.5,0,1.05,-3.6,wood);
+box(3.8,.12,2.3,0,2,-3.6,mat(0xd0a36d));
+box(3.8,.1,2.3,0,.18,-3.6,mat(0x8c633f));
+
+// ŚCIANKI KLATKI — PRĘTY
+const barMat=mat(0xd5d9d0,.4);
+for(let x=-1.8;x<=1.81;x+=.3){
+ cylinder(x,1.08,-2.35,.025,.025,1.7,barMat);
+}
+for(let x=-1.8;x<=1.81;x+=.3){
+ cylinder(x,1.08,-4.83,.025,.025,1.7,barMat);
+}
+for(let z=-4.8;z<=-2.36;z+=.3){
+ cylinder(-1.9,1.08,z,.025,.025,1.7,barMat);
+ cylinder(1.9,1.08,z,.025,.025,1.7,barMat);
+}
+
+// DOMEK W KLATCE
+box(1.1,.8,.9,-1.1,.6,-4,wood);
+const roof=new THREE.Mesh(
+ new THREE.ConeGeometry(.85,.65,4),
+ wood
+);
+roof.position.set(-1.1,1.3,-4);
+roof.rotation.y=Math.PI/4;
+roof.castShadow=true;
+scene.add(roof);
+
+// ŚCIÓŁKA
+for(let i=0;i<30;i++){
+ const x=(Math.random()-.5)*3.3;
+ const z=-3.6+(Math.random()-.5)*2;
+ sphere(x,.27,z,.12,.025,.09,mat(0xd8bd83));
+}
+
+// MISKA
+cylinder(1.2,.32,-3.8,.4,.32,.25,mat(0x8db5cb));
+cylinder(1.2,.46,-3.8,.3,.3,.04,mat(0x85b54e));
+
+// ŚWINKA MORSKA
+function guineaPig(x,z,bodyMaterial,patchMaterial){
+ const group=new THREE.Group();
+ group.position.set(x,.35,z);
+ scene.add(group);
+
+ function part(sx,sy,sz,px,py,pz,material){
+  const m=new THREE.Mesh(
+   new THREE.SphereGeometry(1,24,16),material
+  );
+  m.scale.set(sx,sy,sz);
+  m.position.set(px,py,pz);
+  m.castShadow=true;
+  group.add(m);
+ }
+ // ciało
+ part(.57,.4,.85,0,0,0,bodyMaterial);
+ // głowa
+ part(.4,.36,.38,0,.12,.65,bodyMaterial);
+ // łatka
+ part(.25,.22,.13,.15,.25,.89,patchMaterial);
+ // uszy
+ part(.15,.16,.09,-.3,.32,.65,bodyMaterial);
+ part(.15,.16,.09,.3,.32,.65,bodyMaterial);
+ // oczy
+ part(.045,.05,.035,-.25,.2,.96,black);
+ part(.045,.05,.035,.25,.2,.96,black);
+ // nosek
+ part(.08,.055,.05,0,.03,1.02,mat(0xd78c91));
+ // łapki
+ for(const a of [-.35,.35]){
+  part(.14,.11,.17,a,-.3,.45,bodyMaterial);
+  part(.14,.11,.17,a,-.3,-.4,bodyMaterial);
+ }
+ return group;
+}
+
+const tofik=guineaPig(-.8,.2,brown,mat(0xd9c4a0));
+const oreo=guineaPig(.85,.3,white,black);
+
+// ZABAWKI W POKOJU
+// piłeczka
+sphere(-3,.25,1.5,.24,.24,.24,mat(0xe5bd45));
+// tunel
+const tunnel=new THREE.Mesh(
+ new THREE.CylinderGeometry(.55,.55,1.7,32,1,true),
+ mat(0x6a9c51)
+);
+tunnel.rotation.z=Math.PI/2;
+tunnel.position.set(3,.55,-1);
+tunnel.castShadow=true;
+scene.add(tunnel);
+
+// STOLIK
+box(2,.15,1.2,3,1.2,-4,wood);
+for(const x of [2.2,3.8]){
+ for(const z of [-4.4,-3.6]){
+  box(.12,1,.12,x,.6,z,wood);
+ }
+}
+
+// KAMERA — OBRACANIE
+let angle=Math.atan2(camera.position.x,camera.position.z);
+let distance=12;
+let cameraHeight=5;
+let dragging=false,lastX=0,lastY=0;
+
+function updateCamera(){
+ camera.position.set(
+  Math.sin(angle)*distance,
+  cameraHeight,
+  Math.cos(angle)*distance
+ );
+ camera.lookAt(0,1.2,-1);
+}
+updateCamera();
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ angle-=(e.clientX-lastX)*.006;
+ cameraHeight=Math.max(2.5,Math.min(8,
+  cameraHeight+(lastY-e.clientY)*.02
+ ));
+ lastX=e.clientX;lastY=e.clientY;
+ updateCamera();
+});
+renderer.domElement.addEventListener("pointerup",()=>{
+ dragging=false;
+});
+renderer.domElement.addEventListener("pointercancel",()=>{
+ dragging=false;
+});
+
+// PRZYCISKI
+window.play=()=>{
+ document.getElementById("startScreen").style.display="none";
+ document.getElementById("gameScreen").style.display="block";
+ document.getElementById("menu").style.background="transparent";
+ document.getElementById("hint").textContent=
+ "Lobby 3D — przeciągaj ekran, aby oglądać pokój";
+};
+window.backToMenu=()=>{
+ document.getElementById("startScreen").style.display="block";
+ document.getElementById("gameScreen").style.display="none";
+ document.getElementById("menu").style.background=
+ "linear-gradient(90deg,rgba(8,20,13,.85),rgba(8,20,13,.35),transparent)";
+};
+window.showSettings=()=>{
+ document.getElementById("settings").style.display="flex";
+};
+window.hideSettings=()=>{
+ document.getElementById("settings").style.display="none";
+};
+window.setQuality=(quality)=>{
+ renderer.setPixelRatio(
+  quality==="high"?Math.min(devicePixelRatio,1.7):1
+ );
+ hideSettings();
+};
+window.exitGame=()=>{
+ document.getElementById("messageText").textContent=
+ "Nie można zamknąć karty automatycznie. Możesz po prostu wrócić do poprzedniej strony.";
+ document.getElementById("message").style.display="flex";
+};
+window.closeMessage=()=>{
+ document.getElementById("message").style.display="none";
+};
+
+// ANIMACJA
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const t=clock.getElapsedTime();
+ tofik.position.y=.35+Math.sin(t*2)*.035;
+ oreo.position.y=.35+Math.sin(t*2+1)*.035;
+ tofik.rotation.y=Math.sin(t*.6)*.08;
+ oreo.rotation.y=Math.sin(t*.6+1)*.08;
+ renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
+
