@@ -508,78 +508,124 @@
     if(e.key.toLowerCase()==="e")eat();
   });
 
-  // PĘTLA GRY
-  const clock=new THREE.Clock();
-  const cameraTarget=new THREE.Vector3();
+  
+  // LEPSZY SYSTEM CHODZENIA
+  const clock = new THREE.Clock();
+  const cameraTarget = new THREE.Vector3();
 
-  function animate(){
+  const WALK_SPEED = 3.2;
+  const TURN_SPEED = 10;
+
+  function animate() {
     requestAnimationFrame(animate);
-    const dt=Math.min(clock.getDelta(),.04);
 
-    if(playing){
-      let forward=0,side=0;
-      if(keys.w||keys.arrowup)forward+=1;
-      if(keys.s||keys.arrowdown)forward-=1;
-      if(keys.a||keys.arrowleft)side-=1;
-      if(keys.d||keys.arrowright)side+=1;
+    const dt = Math.min(clock.getDelta(), 0.04);
 
-      forward+=-joyY;
-      side+=joyX;
+    if (playing) {
+      let forward = 0;
+      let side = 0;
 
-      const length=Math.hypot(forward,side);
-      if(length>1){forward/=length;side/=length}
+      if (keys.w || keys.arrowup) forward += 1;
+      if (keys.s || keys.arrowdown) forward -= 1;
+      if (keys.a || keys.arrowleft) side -= 1;
+      if (keys.d || keys.arrowright) side += 1;
 
-      const dx=(side*Math.cos(cameraAngle)+forward*Math.sin(cameraAngle))*3*dt;
-      const dz=(-forward*Math.cos(cameraAngle)+side*Math.sin(cameraAngle))*3*dt;
+      forward -= joyY;
+      side += joyX;
 
-      const nx=player.position.x+dx;
-      const nz=player.position.z+dz;
+      const inputLength = Math.hypot(forward, side);
 
-      if(!isBlocked(nx,player.position.z,player)){
-        player.position.x=nx;
-      }
-      if(!isBlocked(player.position.x,nz,player)){
-        player.position.z=nz;
+      if (inputLength > 1) {
+        forward /= inputLength;
+        side /= inputLength;
       }
 
-      const floor=groundAt(player.position.x,player.position.z);
-      player.position.y=THREE.MathUtils.lerp(
-        player.position.y,floor+.01,.25
+      // Kierunek względem kamery
+      const moveX =
+        side * Math.cos(cameraAngle) +
+        forward * Math.sin(cameraAngle);
+
+      const moveZ =
+        -forward * Math.cos(cameraAngle) +
+        side * Math.sin(cameraAngle);
+
+      const dx = moveX * WALK_SPEED * dt;
+      const dz = moveZ * WALK_SPEED * dt;
+
+      // Oddzielne sprawdzanie kolizji X i Z
+      const nextX = player.position.x + dx;
+      const nextZ = player.position.z + dz;
+
+      if (!isBlocked(nextX, player.position.z, player)) {
+        player.position.x = nextX;
+      }
+
+      if (!isBlocked(player.position.x, nextZ, player)) {
+        player.position.z = nextZ;
+      }
+
+      // Dopasowanie wysokości do podłoża
+      const floor = groundAt(
+        player.position.x,
+        player.position.z
       );
 
-      if(length>.08){
-        player.rotation.y=Math.atan2(dx,dz);
-        player.userData.speed=length;
-      }else{
-        player.userData.speed=0;
+      player.position.y = THREE.MathUtils.lerp(
+        player.position.y,
+        floor + 0.01,
+        Math.min(1, dt * 12)
+      );
+
+      // Obracanie świnki w kierunku ruchu
+      if (inputLength > 0.08) {
+        const targetRotation = Math.atan2(moveX, moveZ);
+
+        let difference =
+          targetRotation - player.rotation.y;
+
+        difference = Math.atan2(
+          Math.sin(difference),
+          Math.cos(difference)
+        );
+
+        player.rotation.y += difference *
+          Math.min(1, dt * TURN_SPEED);
       }
 
-      const nearby=nearestCucumber();
-      eatButton.style.display=nearby?"block":"none";
+      // Animacja lekkiego podskakiwania podczas chodzenia
+      const moving = inputLength > 0.08;
+      player.userData.speed = moving ? 1 : 0;
 
-      const px=player.position.x;
-      const pz=player.position.z;
+      const bounce = moving
+        ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.035
+        : 0;
+
+      player.position.y += bounce;
+
+      // Kamera podąża za graczem
       cameraTarget.set(
-        px+Math.sin(cameraAngle)*cameraDistance,
-        player.position.y+2.6,
-        pz+Math.cos(cameraAngle)*cameraDistance
+        player.position.x +
+          Math.sin(cameraAngle) * cameraDistance,
+        player.position.y + 2.6,
+        player.position.z +
+          Math.cos(cameraAngle) * cameraDistance
       );
-      camera.position.lerp(cameraTarget,.12);
-      camera.lookAt(px,player.position.y+.45,pz);
+
+      camera.position.lerp(cameraTarget, 1 - Math.exp(-7 * dt));
+      camera.lookAt(
+        player.position.x,
+        player.position.y + 0.45,
+        player.position.z
+      );
+
+      // Przycisk jedzenia
+      eatButton.style.display =
+        nearestCucumber() ? "block" : "none";
     }
 
-    renderer.render(scene,camera);
+    renderer.render(scene, camera);
   }
 
-  camera.position.set(-2,5,0);
-  camera.lookAt(-6,0,-6);
+  camera.position.set(-2, 5, 0);
+  camera.lookAt(-6, 0, -6);
   animate();
-
-  addEventListener("resize",()=>{
-    camera.aspect=innerWidth/innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth,innerHeight);
-  });
-
-})();
-
