@@ -1,356 +1,584 @@
-<!DOCTYPE html>
-<html lang="pl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Tofik i Oreo Online — BETA 1.0.3</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#d9e7ef;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block}
-#menu{position:fixed;inset:0;background:linear-gradient(#b8d5e8,#e8d8b8);display:flex;align-items:center;justify-content:center;z-index:10}
-.panel{background:#fffaf0;padding:25px;border-radius:20px;text-align:center;box-shadow:0 8px 25px #0003;width:min(90%,390px)}
-h1{color:#68452c;margin-top:0}
-button{border:0;border-radius:12px;padding:13px 20px;background:#8b603b;color:white;font-weight:bold;font-size:16px;margin:5px}
-button:active{transform:scale(.96)}
-#hud{display:none;position:fixed;inset:0;pointer-events:none}
-#top{position:absolute;top:10px;left:10px;background:#fff9;padding:10px 14px;border-radius:12px;font-weight:bold}
-#exit{position:absolute;top:10px;right:10px;pointer-events:auto}
-#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#fff9;padding:9px 14px;border-radius:12px}
-#joystick{position:absolute;bottom:25px;left:22px;width:120px;height:120px;border-radius:50%;background:#ffffff70;border:3px solid #fff;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:#805a3b;opacity:.85}
-#eat{position:absolute;bottom:35px;right:22px;pointer-events:auto;display:none;background:#5c9b42}
-</style>
-</head>
-<body>
 
-<div id="menu">
- <div class="panel">
-  <h1>🐹 Tofik i Oreo</h1>
-  <p>Witaj w naszym lokum!</p>
-  <p>Wybierz świnkę:</p>
-  <button onclick="startGame('Tofik')">Tofik</button>
-  <button onclick="startGame('Oreo')">Oreo</button>
-  <p style="font-size:12px;color:#777">BETA 1.0.3 - Nowy domek</p>
- </div>
-</div>
+(async () => {
+  // TOFIK I OREO ONLINE — LOBBY BETA 1.1
+  // JavaScript + Three.js
 
-<div id="hud">
- <div id="top">🐹 <span id="who">Tofik</span></div>
- <button id="exit">MENU</button>
- <div id="hint">WASD — ruch • mysz / palec — kamera</div>
- <div id="joystick"><div id="stick"></div></div>
- <button id="eat">🥒 ZJEDZ</button>
-</div>
+  const THREE = await import(
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  );
 
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
-</script>
+  document.body.innerHTML = "";
+  document.body.style.cssText = `
+    margin:0; overflow:hidden; background:#b9c9d1;
+    font-family:Arial,sans-serif; touch-action:none;
+  `;
 
-<script type="module">
-import * as THREE from "three";
+  const style = document.createElement("style");
+  style.textContent = `
+    *{box-sizing:border-box}
+    #game{position:fixed;inset:0}
+    canvas{display:block;width:100%;height:100%}
+    #menu{
+      position:absolute;inset:0;display:flex;flex-direction:column;
+      justify-content:center;align-items:center;gap:14px;
+      background:linear-gradient(#0005,#0009);
+      color:white;text-align:center;z-index:5;
+    }
+    #menu h1{font-size:clamp(30px,7vw,58px);margin:0;text-shadow:0 3px 8px #000}
+    #menu p{margin:0 15px 12px}
+    button{
+      border:0;border-radius:14px;padding:13px 25px;
+      font-size:17px;font-weight:bold;background:#e6b76c;color:#392512;
+      box-shadow:0 4px 0 #9c713b;cursor:pointer;
+    }
+    button:active{transform:translateY(3px);box-shadow:0 1px 0 #9c713b}
+    #hud{position:absolute;top:12px;left:12px;color:white;
+      text-shadow:0 2px 4px #000;font-weight:bold;pointer-events:none}
+    #controls{position:absolute;inset:0;pointer-events:none}
+    #joystick{
+      position:absolute;left:22px;bottom:25px;width:120px;height:120px;
+      border-radius:50%;background:#ffffff55;border:2px solid #fff9;
+      pointer-events:auto;touch-action:none;
+    }
+    #stick{position:absolute;width:48px;height:48px;left:34px;top:34px;
+      border-radius:50%;background:#fff9}
+    #eat{
+      position:absolute;right:22px;bottom:35px;pointer-events:auto;
+      display:none;background:#80c75b;color:#18320e;
+    }
+    #hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+      color:white;text-shadow:0 2px 4px black;font-size:12px;
+      white-space:nowrap;pointer-events:none}
+  `;
+  document.head.appendChild(style);
 
-/* SCENA - CIEPŁE ŚWIATŁO JAK NA ZDJĘCIU */
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x2a1e12);
-scene.fog=new THREE.Fog(0x2a1e12,28,60);
+  const root = document.createElement("div");
+  root.id = "game";
+  document.body.appendChild(root);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xb8c9d1);
+  scene.fog = new THREE.Fog(0xb8c9d1, 25, 55);
 
-// Ciepłe światło jak lampka w domku na zdjęciu
-scene.add(new THREE.HemisphereLight(0xffe6b8,0x5a3a1a,1.2));
-const sun=new THREE.DirectionalLight(0xffe0a0,1.6);
-sun.position.set(-5,12,6); sun.castShadow=true; scene.add(sun);
-const warmPoint=new THREE.PointLight(0xffb84d, 1.2, 20);
-warmPoint.position.set(-6,4,-6); scene.add(warmPoint);
-const warmPoint2=new THREE.PointLight(0xffc46b, 0.8, 18);
-warmPoint2.position.set(2,3,4); scene.add(warmPoint2);
+  const camera = new THREE.PerspectiveCamera(
+    65, innerWidth / innerHeight, 0.1, 100
+  );
 
-/* MATERIAŁY - DREWNO JAK NA ZDJĘCIU */
-const mat=(color,roughness=0.9)=>new THREE.MeshStandardMaterial({color,roughness});
-const wood=mat(0xc89a5a); // jasne drewno jak na zdjęciu
-const woodDark=mat(0x8a5a2e);
-const woodLight=mat(0xe0b878);
-const woodFloor=mat(0xb98a4e);
-const bedding=mat(0xd8b76a); // trociny / siano
-const hay=mat(0xe8d27a);
-const grass=mat(0x83a85b);
-const white=mat(0xf5eee1);
-const black=mat(0x242126);
-const orange=mat(0xc98243);
-const tan=mat(0xc69b69);
-const pink=mat(0xd88e91);
+  const renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  root.appendChild(renderer.domElement);
 
-const solids=[];
-function box(name,x,y,z,w,h,d,material,collide=true){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; m.name=name; scene.add(m);
- if(collide) solids.push({x,z,w,d});
- return m;
-}
-function cylinder(x,y,z,r,h,material,segments=24){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),material);
- m.position.set(x,y,z); m.castShadow=true; scene.add(m); return m;
-}
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x77705e, 2));
 
-/* ===== NOWA MAPA - DREWNIANY DOMEK JAK NA ZDJĘCIU ===== */
-// Podłoga pokoju - ciemna, żeby domek się wyróżniał
-box("podłoga pokoju",0,-.25,0,30,.5,30,mat(0x6b4a2e),false);
+  const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
+  sun.position.set(-8, 15, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  scene.add(sun);
 
-// DUŻY DREWNIANY DOMEK - główna klatka 10x7, jak na zdjęciu
-const cage={x:-3,z:-4};
-// Podstawa drewniana
-box("podstawa domku",-3,.15,-4,10,.3,7,woodDark);
-// Podłoga wewnątrz - jasne drewno + trociny
-box("podłoga domku",-3,.33,-4,9.6,.06,6.6,woodFloor,false);
-box("trociny lewy róg",-6.2,.38,-6.2,3,.08,2.2,bedding,false);
-box("trociny prawy róg",0.2,.38,-6.2,3,.08,2.2,hay,false);
-box("siano środek",-3,.38,-2.2,4,.08,1.6,hay,false);
+  const mats = {
+    wall: new THREE.MeshStandardMaterial({color:0xe9dfce}),
+    wood: new THREE.MeshStandardMaterial({color:0x9b6338}),
+    woodLight: new THREE.MeshStandardMaterial({color:0xc58b50}),
+    bedding: new THREE.MeshStandardMaterial({color:0xc5a16d}),
+    grass: new THREE.MeshStandardMaterial({color:0x6f9c50}),
+    metal: new THREE.MeshStandardMaterial({color:0x777d80,metalness:.65,roughness:.35}),
+    black: new THREE.MeshStandardMaterial({color:0x171719}),
+    white: new THREE.MeshStandardMaterial({color:0xf2eee5}),
+    orange: new THREE.MeshStandardMaterial({color:0xc77b36}),
+    pink: new THREE.MeshStandardMaterial({color:0xd98c91}),
+    eye: new THREE.MeshStandardMaterial({color:0x090909}),
+    cucumber: new THREE.MeshStandardMaterial({color:0x4d9b37}),
+    bowl: new THREE.MeshStandardMaterial({color:0x8eb4c2,metalness:.3,roughness:.35})
+  };
 
-// ŚCIANY DREWNIANE - jak na zdjęciu, wysokie, jasne drewno
-// Tył
-box("tył domku",-3,1.4,-7.4,10,2.2,.25,wood);
-// Lewa
-box("lewa domku",-8,1.4,-4,.25,2.2,7,wood);
-// Prawa
-box("prawa domku",2,1.4,-4,.25,2.2,7,wood);
-// Przód z dużym wejściem na wybieg - 2 części + góra
-box("front lewy",-6.4,1.1,-0.6,3.2,1.9,.25,wood);
-box("front prawy",0.4,1.1,-0.6,3.2,1.9,.25,wood);
-box("front góra",-3,2.15,-0.6,3.6,.35,.25,wood);
+  const solids = [];
 
-// DACH - deski jak na zdjęciu, lekko otwarte żeby wpadało światło
-for(let i=0;i<6;i++){
- box("deska dachu",-7.6+i*1.7,2.65,-4,1.5,.12,7,woodLight,false);
-}
-// Belki poprzeczne
-box("belka 1",-3,2.5,-7,10,.15,.2,woodDark,false);
-box("belka 2",-3,2.5,-1,10,.15,.2,woodDark,false);
+  function box(name,x,y,z,w,h,d,mat,collide=true) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w,h,d), mat
+    );
+    mesh.name = name;
+    mesh.position.set(x,y,z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
 
-// WEWNĘTRZNY DOMEK Z WEJŚCIEM - ten mały domek ze zdjęcia
-function innerHouse(x,z){
-  const g=new THREE.Group();
-  // boki
-  const left=new THREE.Mesh(new THREE.BoxGeometry(.2,1.2,1.8),wood); left.position.set(-.9,.6,0); g.add(left);
-  const right=new THREE.Mesh(new THREE.BoxGeometry(.2,1.2,1.8),wood); right.position.set(.9,.6,0); g.add(right);
-  const back=new THREE.Mesh(new THREE.BoxGeometry(2,1.2,.2),wood); back.position.set(0,.6,-.9); g.add(back);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(2.2,.15,2),woodDark); roof.position.y=1.28; g.add(roof);
-  // front z łukiem - 2 słupki
-  const f1=new THREE.Mesh(new THREE.BoxGeometry(.55,1.2,.2),wood); f1.position.set(-.72,.6,.9); g.add(f1);
-  const f2=new THREE.Mesh(new THREE.BoxGeometry(.55,1.2,.2),wood); f2.position.set(.72,.6,.9); g.add(f2);
-  const top=new THREE.Mesh(new THREE.BoxGeometry(2,.35,.2),wood); top.position.set(0,1.05,.9); g.add(top);
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true; o.receiveShadow=true;}});
-  g.position.set(x,.36,z); scene.add(g);
-  solids.push({x,z,w:2,d:1.9});
-  return g;
-}
-innerHouse(-5.5,-5.5); // domek jak na zdjęciu, z lewej
-innerHouse(-0.5,-5.8);
-
-// RAMPKA / DRABINKA - jak na zdjęciu, prowadzi do domku
-function ramp(x,z){
-  const r=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,2),woodLight);
-  r.position.set(x,.55,z); r.rotation.x=-0.25; r.castShadow=true; scene.add(r);
-  // szczebelki
-  for(let i=0;i<4;i++){
-    const s=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.15),woodDark);
-    s.position.set(x,.62+i*.08,z-.7+i*.45); s.rotation.x=-0.25; scene.add(s);
+    if(collide){
+      solids.push({
+        x1:x-w/2, x2:x+w/2,
+        z1:z-d/2, z2:z+d/2,
+        y1:y-h/2, y2:y+h/2
+      });
+    }
+    return mesh;
   }
-}
-ramp(-5.5,-3.8);
 
-// PRZEGRODA W ŚRODKU - jak na zdjęciu
-box("przegroda",-3,.9,-4.8,.15,1.1,2.5,woodLight);
+  function cylinder(x,y,z,r1,r2,h,mat) {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(r1,r2,h,24),mat
+    );
+    m.position.set(x,y,z);
+    m.castShadow=true;
+    m.receiveShadow=true;
+    scene.add(m);
+    return m;
+  }
 
-/* WYBIEG POŁĄCZONY - bez szczeliny, wyjście z domku */
-box("wybieg podłoga",2,-.08,3.5,12,.16,13,grass,false);
-// Płotek drewniany dookoła wybiegu - niski, jak na zdjęciu
-function rail(x,y,z,w,h,d){ box("płotek",x,y,z,w,h,d,woodDark); }
-rail(2,.48,-2.8,12,.9,.18);
-rail(8,.48,3.5,.18,.9,13);
-rail(2,.48,9.8,12,.9,.18);
-rail(-4,.48,5.2,.18,.9,3.8);
-rail(-4,.48,0.8,.18,.9,3.4);
-// Łącznik - podłoga z domku na wybieg, płynna
-box("łącznik podłogi",-3,-.01,0.4,3.6,.1,2.4,bedding,false);
+  // POKÓJ
+  box("podloga pokoju",0,-.15,0,30,.3,30,
+      new THREE.MeshStandardMaterial({color:0xb69b78}),false);
 
-/* DOMKI NA WYBIEGU */
-function hut(x,z,scale=1){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.BoxGeometry(2*scale,1.25*scale,1.7*scale),wood);
- body.position.y=.65*scale; g.add(body);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(2.2*scale,.18*scale,1.9*scale),woodDark);
- roof.position.y=1.35*scale; g.add(roof);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.7*scale,.8*scale,.05),black);
- door.position.set(0,.4*scale,.86*scale); g.add(door);
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
- g.position.set(x,0,z); scene.add(g);
- solids.push({x,z,w:2*scale,d:1.7*scale});
- return g;
-}
-hut(3,4,.9);
-hut(5,7,.8);
+  box("tylna sciana",0,3,-14.8,30,6,.35,mats.wall,false);
+  box("lewa sciana",-14.8,3,0,.35,6,30,mats.wall,false);
+  box("prawa sciana",14.8,3,0,.35,6,30,mats.wall,false);
 
-/* TUNELE - 1 w domku, 2 na wybiegu */
-function tunnel(x,z,length,rotation=0,y=0){
- const g=new THREE.Group();
- const shell=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,length,32,1,true,0,Math.PI),mat(0x9b704d));
- shell.rotation.x=Math.PI/2; shell.rotation.z=Math.PI/2; shell.position.y=.52; g.add(shell);
- g.rotation.y=rotation; g.position.set(x,y,z); scene.add(g);
-}
-tunnel(-1,-4,2.5,0,.36); // w domku
-tunnel(1,2,3,0,0); // na wybiegu
-tunnel(4,6,3,Math.PI/2,0); // na wybiegu drugi
+  // KLATKA
+  const cage = {x:-6,z:-6,w:8,d:6};
+  const cageLeft=-10, cageRight=-2;
+  const cageBack=-9, cageFront=-3;
 
-/* MISKA I OGÓRKI */
-cylinder(5,.18,2,.65,.25,mat(0x7d7770));
-cylinder(-1,.45,-1.5,.5,.2,mat(0x8a5a2e)); // miska w domku
-const cucumberMat=mat(0x4f9d38);
-const cucumbers=[];
-function cucumber(x,z,y=0){
- const g=new THREE.Group();
- const c=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.8,12),cucumberMat);
- c.rotation.z=Math.PI/2; c.position.y=.18; g.add(c);
- g.position.set(x,y,z); scene.add(g); cucumbers.push(g);
-}
-cucumber(5,2.5); cucumber(1,6); cucumber(6,6); cucumber(-1,1.5,.36); cucumber(-4,-2,.36);
+  box("podstawa klatki",-6,.18,-6,8,.36,6,mats.wood);
+  box("trociny",-6,.405,-6,7.65,.09,5.65,mats.bedding,false);
 
-/* ŚWINKI - bez zmian */
-function makePig(name,pattern){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),white);
- body.scale.set(.65,.43,.9); body.position.y=.48; g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.48,32,24),white);
- head.position.set(0,.58,.72); g.add(head);
- for(const s of [-1,1]){
-  const ear=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),pink);
-  ear.scale.set(1,.65,.55); ear.position.set(s*.36,.82,.75); g.add(ear);
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),black);
-  eye.position.set(s*.32,.66,1.08); g.add(eye);
- }
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),pink);
- nose.scale.set(1,.7,.65); nose.position.set(0,.42,1.13); g.add(nose);
- for(const x of [-.38,.38]){ for(const z of [-.48,.55]){
-   const foot=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),pink);
-   foot.scale.set(1,.65,1.2); foot.position.set(x,.12,z); g.add(foot);
- }}
- if(pattern==="tofik"){
-  const patch=new THREE.Mesh(new THREE.SphereGeometry(.46,24,18),black);
-  patch.scale.set(1.05,.8,.55); patch.position.set(-.3,.62,.65); g.add(patch);
-  const orangePatch=new THREE.Mesh(new THREE.SphereGeometry(.38,24,18),orange);
-  orangePatch.scale.set(1,.8,.55); orangePatch.position.set(.35,.65,.65); g.add(orangePatch);
-  const back=new THREE.Mesh(new THREE.SphereGeometry(.45,24,18),black);
-  back.scale.set(1,.8,.6); back.position.set(0,.7,-.35); g.add(back);
- }else{
-  const facePatch=new THREE.Mesh(new THREE.SphereGeometry(.36,24,18),black);
-  facePatch.scale.set(1,.9,.55); facePatch.position.set(.25,.65,.95); g.add(facePatch);
-  const tanPatch=new THREE.Mesh(new THREE.SphereGeometry(.42,24,18),tan);
-  tanPatch.scale.set(1,.8,.55); tanPatch.position.set(-.3,.65,.7); g.add(tanPatch);
-  const backPatch=new THREE.Mesh(new THREE.SphereGeometry(.43,24,18),tan);
-  backPatch.scale.set(1,.8,.65); backPatch.position.set(0,.7,-.35); g.add(backPatch);
- }
- g.scale.setScalar(.55); g.position.y=0; g.userData.name=name; scene.add(g); return g;
-}
-const pigs={ Tofik:makePig("Tofik","tofik"), Oreo:makePig("Oreo","oreo") };
+  // Tylna i boczne ściany klatki
+  box("tylna rama",-6,1.35,-8.92,8,1.9,.16,mats.wood);
+  box("lewa rama",-9.92,1.2,-6,.16,1.65,5.85,mats.wood);
+  box("prawa rama",-2.08,1.2,-6,.16,1.65,5.85,mats.wood);
 
-/* KOLIZJE */
-const radius=.32;
-function blocked(x,z){
- if(x < -13 || x > 13 || z < -13 || z > 13) return true;
- for(const s of solids){
-  const px=Math.max(s.x-s.w/2,Math.min(x,s.x+s.w/2));
-  const pz=Math.max(s.z-s.d/2,Math.min(z,s.z+s.d/2));
-  if((x-px)**2+(z-pz)**2<radius*radius) return true;
- }
- return false;
-}
+  // Przednia ściana z wejściem na środku
+  box("przod lewy",-8.7,1.15,-3.08,2.6,1.6,.15,mats.wood);
+  box("przod prawy",-3.3,1.15,-3.08,2.6,1.6,.15,mats.wood);
+  box("przod gora",-6,1.95,-3.08,2.8,.12,.15,mats.wood);
 
-/* RUCH I KAMERA - bez zmian */
-let player=null; let yaw=0,pitch=.28; let keys={}; let joyX=0,joyY=0; let dragging=false,lastX=0,lastY=0; let gameStarted=false;
-function startGame(name){
- document.getElementById("menu").style.display="none";
- document.getElementById("hud").style.display="block";
- document.getElementById("who").textContent=name;
- player=pigs[name];
- // Świnki pojawiają się na powierzchni trocin w domku - y=0.38
- pigs.Tofik.position.set(-4.5,.38,-3);
- pigs.Oreo.position.set(-1.5,.38,-3);
- player.position.set(-4.5,.38,-3);
- yaw=0; gameStarted=true;
-}
-window.startGame=startGame;
-document.getElementById("exit").onclick=()=>{
- gameStarted=false;
- document.getElementById("hud").style.display="none";
- document.getElementById("menu").style.display="flex";
-};
-window.addEventListener("keydown",e=>keys[e.code]=true);
-window.addEventListener("keyup",e=>keys[e.code]=false);
-renderer.domElement.addEventListener("pointerdown",e=>{ dragging=true;lastX=e.clientX;lastY=e.clientY; });
-window.addEventListener("pointerup",()=>dragging=false);
-window.addEventListener("pointermove",e=>{
- if(!dragging||!gameStarted) return;
- const dx=e.clientX-lastX,dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
- yaw-=dx*.006; pitch=Math.max(-.1,Math.min(.85,pitch+dy*.004));
-});
-const joy=document.getElementById("joystick"); const stick=document.getElementById("stick"); let joyId=null;
-joy.addEventListener("pointerdown",e=>{ joyId=e.pointerId; joy.setPointerCapture(joyId); moveJoy(e); });
-joy.addEventListener("pointermove",e=>{ if(e.pointerId===joyId) moveJoy(e); });
-function moveJoy(e){
- const r=joy.getBoundingClientRect();
- const dx=e.clientX-(r.left+r.width/2); const dy=e.clientY-(r.top+r.height/2);
- const len=Math.min(40,Math.hypot(dx,dy)); const a=Math.atan2(dy,dx);
- const x=Math.cos(a)*len,y=Math.sin(a)*len;
- stick.style.transform=`translate(${x}px,${y}px)`; joyX=x/40; joyY=y/40;
-}
-function resetJoy(){ joyId=null; joyX=0; joyY=0; stick.style.transform=""; }
-joy.addEventListener("pointerup",resetJoy); joy.addEventListener("pointercancel",resetJoy);
-const eatButton=document.getElementById("eat");
-eatButton.onclick=()=>{
- if(!player) return;
- let nearest=null,dist=2;
- for(const c of cucumbers){ if(!c.visible) continue; const d=player.position.distanceTo(c.position); if(d<dist){dist=d;nearest=c;} }
- if(nearest){ nearest.visible=false; eatButton.textContent="🥒 ZJEDZONO!"; setTimeout(()=>eatButton.textContent="🥒 ZJEDZ",1000); }
-};
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- if(gameStarted&&player){
-  let forward=0,right=0;
-  if(keys.KeyW||keys.ArrowUp) forward++;
-  if(keys.KeyS||keys.ArrowDown) forward--;
-  if(keys.KeyD||keys.ArrowRight) right++;
-  if(keys.KeyA||keys.ArrowLeft) right--;
-  forward-=joyY; right+=joyX;
-  const len=Math.hypot(forward,right); if(len>1){forward/=len;right/=len;}
-  const speed=3.5;
-  const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*right)*speed*dt;
-  const dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*right)*speed*dt;
-  const nx=player.position.x+dx; if(!blocked(nx,player.position.z)) player.position.x=nx;
-  const nz=player.position.z+dz; if(!blocked(player.position.x,nz)) player.position.z=nz;
-  // Wysokość podłoża: w domku wyżej (0.38), na wybiegu 0
-  if(player.position.z < 0.5 && player.position.x > -8 && player.position.x < 2) player.position.y=0.38;
-  else player.position.y=0;
-  if(len>.1) player.rotation.y=Math.atan2(dx,dz);
-  const distance=5.5;
-  const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*distance, 2.4+pitch*2, player.position.z+Math.cos(yaw)*distance);
-  camera.position.lerp(target,.12);
-  camera.lookAt(player.position.x,.55,player.position.z);
-  let close=false;
-  for(const c of cucumbers){ if(c.visible&&player.position.distanceTo(c.position)<1.5) close=true; }
-  eatButton.style.display=close?"block":"none";
- }
- renderer.render(scene,camera);
-}
-camera.position.set(-1,6,8); camera.lookAt(-5,0,-5); animate();
-window.addEventListener("resize",()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
-</script>
-</body>
-</html>
+  // Pręty klatki
+  for(let x=-9.5;x<=-2.5;x+=.32){
+    if(x>-7.35 && x<-4.65) continue;
+    const rod=cylinder(x,.98,-3.08,.025,.025,1.5,mats.metal);
+    rod.rotation.z=Math.PI/2;
+  }
+  for(let z=-8.5;z<=-3.5;z+=.32){
+    for(const x of [-9.92,-2.08]){
+      const rod=cylinder(x,1.15,z,.023,.023,1.55,mats.metal);
+    }
+  }
+
+  // DREWNIANE DOMKI
+  function hut(x,z,w,d){
+    const h=.95;
+    box("domek",x,.47+h/2,z,w,h,d,mats.wood);
+    box("dach domku",x,1.48,z,w+.12,.14,d+.12,mats.woodLight);
+    // wejście
+    box("ciemne wejscie",x,.37,z+d/2+.012,.58,.65,.025,mats.black,false);
+    // Usunięcie kolizji z wnętrza domku przez otwór jest uproszczone.
+  }
+
+  hut(-8,-7.2,1.65,1.35);
+  hut(-4.1,-7.2,1.65,1.35);
+
+  // MISKA
+  cylinder(-6,.54,-4.5,.48,.38,.18,mats.bowl);
+
+  // OGÓRKI
+  const cucumbers=[];
+  function cucumber(x,z){
+    const g=new THREE.Group();
+    const body=new THREE.Mesh(
+      new THREE.CylinderGeometry(.11,.11,.65,12),
+      mats.cucumber
+    );
+    body.rotation.z=Math.PI/2;
+    body.position.y=.12;
+    g.add(body);
+    g.position.set(x,.5,z);
+    scene.add(g);
+    cucumbers.push(g);
+  }
+  cucumber(-8.8,-4.2);
+  cucumber(-3.3,-4.4);
+  cucumber(-6,-7.8);
+
+  // WYBIEG — POŁĄCZONY Z KLATKĄ
+  box("podloga wybiegu",2,-.02,1.5,12,.16,13,mats.grass,false);
+
+  // Ogrodzenie wybiegu
+  const fenceMat=mats.woodLight;
+  function fence(x,z,w,d){
+    box("ogrodzenie",x,.48,z,w,.96,d,fenceMat,true);
+    box("gorna listwa",x,.99,z,w+.08,.12,d+.08,mats.wood,true);
+  }
+
+  fence(2,-5,12,.16);
+  fence(8,1.5,.16,13);
+  fence(2,8,12,.16);
+
+  // Lewa strona z przejściem do łącznika
+  fence(-4,-3.9,.16,2.2);
+  fence(-4,4.7,.16,6.6);
+
+  // ŁĄCZNIK — przejście z klatki na wybieg
+  const rampGeo=new THREE.PlaneGeometry(3.2,2.5,1,1);
+  const rampMat=new THREE.MeshStandardMaterial({
+    color:0xb18a5c,side:THREE.DoubleSide
+  });
+  const ramp=new THREE.Mesh(rampGeo,rampMat);
+  ramp.rotation.x=-Math.PI/2;
+  ramp.position.set(-5.6,.25,-2);
+  ramp.receiveShadow=true;
+  scene.add(ramp);
+
+  box("bok lacznika lewy",-7.25,.55,-2, .14,1.1,2.5,mats.wood);
+  box("bok lacznika prawy",-4,.55,-2,.14,1.1,2.5,mats.wood);
+
+  // TUNELE
+  function tunnel(x,z,length,rotation=0){
+    const group=new THREE.Group();
+    const outer=new THREE.Mesh(
+      new THREE.CylinderGeometry(.62,.62,length,32,1,true),
+      new THREE.MeshStandardMaterial({
+        color:0x9b714d,side:THREE.DoubleSide
+      })
+    );
+    outer.rotation.x=Math.PI/2;
+    group.add(outer);
+
+    const ringMat=mats.woodLight;
+    for(const end of [-length/2,length/2]){
+      const ring=new THREE.Mesh(
+        new THREE.TorusGeometry(.62,.07,10,32),
+        ringMat
+      );
+      ring.position.z=end;
+      group.add(ring);
+    }
+    group.position.set(x,.65,z);
+    group.rotation.y=rotation;
+    scene.add(group);
+    return group;
+  }
+
+  tunnel(-8,-5.1,1.8);
+  tunnel(-4,-5.2,1.8);
+  tunnel(1,-1.7,2.2,Math.PI/2);
+  tunnel(5,3.8,2.2,Math.PI/2);
+
+  // KOLIZJE — przeszkody, ściany, ogrodzenie i domki
+  function isBlocked(x,z,pig){
+    const radius=.32;
+    const ground=groundAt(x,z);
+    const bottom=ground;
+    const top=ground+.75;
+
+    if(x < -14 || x > 14 || z < -14 || z > 14) return true;
+
+    for(const s of solids){
+      if(top < s.y1 || bottom > s.y2) continue;
+
+      const closestX=Math.max(s.x1,Math.min(x,s.x2));
+      const closestZ=Math.max(s.z1,Math.min(z,s.z2));
+      const dx=x-closestX;
+      const dz=z-closestZ;
+
+      if(dx*dx+dz*dz < radius*radius) return true;
+    }
+
+    return false;
+  }
+
+  // Wysokość podłoża
+  function groundAt(x,z){
+    // Trociny w klatce
+    if(x>-9.7 && x<-2.3 && z>-8.7 && z<-3.2) return .45;
+
+    // Łącznik: łagodne zejście z poziomu trocin
+    if(x>-7.2 && x<-4.05 && z>=-3.2 && z<-.75){
+      const t=(z+3.2)/2.45;
+      return .45*(1-t);
+    }
+
+    return 0;
+  }
+
+  // MODELE ŚWINEK
+  function sphere(parent,mat,x,y,z,sx,sy,sz){
+    const m=new THREE.Mesh(
+      new THREE.SphereGeometry(1,24,18),mat
+    );
+    m.position.set(x,y,z);
+    m.scale.set(sx,sy,sz);
+    m.castShadow=true;
+    m.receiveShadow=true;
+    parent.add(m);
+    return m;
+  }
+
+  function makePig(name,kind){
+    const group=new THREE.Group();
+
+    const coat=kind==="Tofik"?mats.black:mats.white;
+    sphere(group,coat,0,.48,0,.48,.38,.67);
+
+    // Głowa
+    sphere(group,coat,0,.55,.48,.39,.34,.4);
+
+    // Łaty na grzbiecie i głowie
+    if(kind==="Tofik"){
+      sphere(group,mats.white,-.17,.73,.02,.2,.13,.4);
+      sphere(group,mats.orange,.22,.69,-.13,.19,.12,.32);
+      sphere(group,mats.white,0,.57,.72,.24,.2,.13);
+      sphere(group,mats.orange,-.2,.65,.53,.17,.15,.2);
+    }else{
+      sphere(group,mats.orange,-.2,.72,-.12,.2,.14,.35);
+      sphere(group,mats.black,.2,.72,.08,.2,.14,.32);
+      sphere(group,mats.black,.18,.61,.55,.19,.16,.18);
+      sphere(group,mats.orange,-.18,.59,.63,.17,.14,.14);
+    }
+
+    // Pyszczek
+    sphere(group,mats.pink,0,.39,.82,.16,.11,.13);
+
+    // Oczy
+    sphere(group,mats.eye,-.28,.65,.68,.045,.055,.035);
+    sphere(group,mats.eye,.28,.65,.68,.045,.055,.035);
+
+    // Uszy
+    sphere(group,mats.pink,-.31,.84,.42,.13,.16,.07);
+    sphere(group,mats.pink,.31,.84,.42,.13,.16,.07);
+
+    // Łapki
+    for(const x of [-.3,.3]){
+      for(const z of [-.35,.48]){
+        sphere(group,mats.orange,x,.16,z,.12,.13,.16);
+      }
+    }
+
+    group.userData.name=name;
+    group.userData.speed=0;
+    scene.add(group);
+    return group;
+  }
+
+  const pigs={
+    Tofik:makePig("Tofik","Tofik"),
+    Oreo:makePig("Oreo","Oreo")
+  };
+
+  let player=pigs.Tofik;
+  let playing=false;
+
+  function placePig(pig,x,z){
+    pig.position.set(x,groundAt(x,z)+.01,z);
+  }
+
+  placePig(pigs.Tofik,-8.8,-5.2);
+  placePig(pigs.Oreo,-3.2,-5.2);
+
+  // MENU
+  const menu=document.createElement("div");
+  menu.id="menu";
+  menu.innerHTML=`
+    <h1>🐹 Tofik i Oreo</h1>
+    <p>Wybierz świnkę i rozpocznij przygodę!</p>
+    <button id="chooseTofik">GRAJ TOFIKIEM</button>
+    <button id="chooseOreo">GRAJ OREO</button>
+  `;
+  root.appendChild(menu);
+
+  const hud=document.createElement("div");
+  hud.id="hud";
+  hud.textContent="Tofik i Oreo Online";
+  root.appendChild(hud);
+
+  const controls=document.createElement("div");
+  controls.id="controls";
+  controls.innerHTML=`
+    <div id="joystick"><div id="stick"></div></div>
+    <button id="eat">ZJEDZ OGÓRKA</button>
+    <div id="hint">WASD / strzałki — ruch • przeciągnij ekran — obrót kamery</div>
+  `;
+  root.appendChild(controls);
+
+  const joystick=document.getElementById("joystick");
+  const stick=document.getElementById("stick");
+  const eatButton=document.getElementById("eat");
+
+  document.getElementById("chooseTofik").onclick=()=>{
+    player=pigs.Tofik;
+    startGame();
+  };
+  document.getElementById("chooseOreo").onclick=()=>{
+    player=pigs.Oreo;
+    startGame();
+  };
+
+  function startGame(){
+    playing=true;
+    menu.style.display="none";
+    hud.textContent="Grasz jako: "+player.userData.name;
+    cameraAngle=0;
+    cameraDistance=6;
+  }
+
+  // STEROWANIE
+  const keys={};
+  addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+  addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+  let joyX=0,joyY=0,joyActive=false;
+
+  function moveJoy(e){
+    const rect=joystick.getBoundingClientRect();
+    let x=e.clientX-(rect.left+rect.width/2);
+    let y=e.clientY-(rect.top+rect.height/2);
+    const max=43;
+    const len=Math.hypot(x,y);
+    if(len>max){x=x/len*max;y=y/len*max}
+    stick.style.transform=`translate(${x}px,${y}px)`;
+    joyX=x/max;
+    joyY=y/max;
+  }
+
+  joystick.addEventListener("pointerdown",e=>{
+    joyActive=true;
+    joystick.setPointerCapture(e.pointerId);
+    moveJoy(e);
+  });
+  joystick.addEventListener("pointermove",e=>{
+    if(joyActive)moveJoy(e);
+  });
+  function stopJoy(){
+    joyActive=false;joyX=0;joyY=0;
+    stick.style.transform="translate(0,0)";
+  }
+  joystick.addEventListener("pointerup",stopJoy);
+  joystick.addEventListener("pointercancel",stopJoy);
+
+  // KAMERA — przeciąganie palcem lub myszką
+  let cameraAngle=0;
+  let cameraDistance=6;
+  let dragging=false,lastX=0,lastY=0;
+
+  renderer.domElement.addEventListener("pointerdown",e=>{
+    dragging=true;
+    lastX=e.clientX;
+    lastY=e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  });
+  renderer.domElement.addEventListener("pointermove",e=>{
+    if(!dragging)return;
+    cameraAngle-=(e.clientX-lastX)*.006;
+    cameraDistance=Math.max(3.5,Math.min(10,
+      cameraDistance+(e.clientY-lastY)*.015));
+    lastX=e.clientX;
+    lastY=e.clientY;
+  });
+  renderer.domElement.addEventListener("pointerup",()=>dragging=false);
+  renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
+
+  // JEDZENIE
+  function nearestCucumber(){
+    let best=null,dist=Infinity;
+    for(const c of cucumbers){
+      if(!c.visible)continue;
+      const d=Math.hypot(
+        c.position.x-player.position.x,
+        c.position.z-player.position.z
+      );
+      if(d<dist){dist=d;best=c}
+    }
+    return dist<1.5?best:null;
+  }
+
+  function eat(){
+    const c=nearestCucumber();
+    if(!c)return;
+    c.visible=false;
+    hud.textContent="Mniam! "+player.userData.name+" zjadł ogórka!";
+    setTimeout(()=>{
+      if(playing)hud.textContent="Grasz jako: "+player.userData.name;
+    },1500);
+  }
+
+  eatButton.onclick=eat;
+  addEventListener("keydown",e=>{
+    if(e.key.toLowerCase()==="e")eat();
+  });
+
+  // PĘTLA GRY
+  const clock=new THREE.Clock();
+  const cameraTarget=new THREE.Vector3();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt=Math.min(clock.getDelta(),.04);
+
+    if(playing){
+      let forward=0,side=0;
+      if(keys.w||keys.arrowup)forward+=1;
+      if(keys.s||keys.arrowdown)forward-=1;
+      if(keys.a||keys.arrowleft)side-=1;
+      if(keys.d||keys.arrowright)side+=1;
+
+      forward+=-joyY;
+      side+=joyX;
+
+      const length=Math.hypot(forward,side);
+      if(length>1){forward/=length;side/=length}
+
+      const dx=(side*Math.cos(cameraAngle)+forward*Math.sin(cameraAngle))*3*dt;
+      const dz=(-forward*Math.cos(cameraAngle)+side*Math.sin(cameraAngle))*3*dt;
+
+      const nx=player.position.x+dx;
+      const nz=player.position.z+dz;
+
+      if(!isBlocked(nx,player.position.z,player)){
+        player.position.x=nx;
+      }
+      if(!isBlocked(player.position.x,nz,player)){
+        player.position.z=nz;
+      }
+
+      const floor=groundAt(player.position.x,player.position.z);
+      player.position.y=THREE.MathUtils.lerp(
+        player.position.y,floor+.01,.25
+      );
+
+      if(length>.08){
+        player.rotation.y=Math.atan2(dx,dz);
+        player.userData.speed=length;
+      }else{
+        player.userData.speed=0;
+      }
+
+      const nearby=nearestCucumber();
+      eatButton.style.display=nearby?"block":"none";
+
+      const px=player.position.x;
+      const pz=player.position.z;
+      cameraTarget.set(
+        px+Math.sin(cameraAngle)*cameraDistance,
+        player.position.y+2.6,
+        pz+Math.cos(cameraAngle)*cameraDistance
+      );
+      camera.position.lerp(cameraTarget,.12);
+      camera.lookAt(px,player.position.y+.45,pz);
+    }
+
+    renderer.render(scene,camera);
+  }
+
+  camera.position.set(-2,5,0);
+  camera.lookAt(-6,0,-6);
+  animate();
+
+  addEventListener("resize",()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  });
+
+})();
