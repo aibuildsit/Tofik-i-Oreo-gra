@@ -75,8 +75,8 @@ button{
   <h2>ONLINE 🥒</h2>
   <p>Witaj w świecie świnek morskich!</p>
   <button onclick="openChoose()">GRAJ</button>
-  <p>Wersja 0.2</p>
-  <p>Nowe jedzenie ogórków!</p>
+  <p>Wersja 0.3</p>
+  <p>Kolizje tuneli i jedzenie ogórków!</p>
  </div>
 </div>
 
@@ -216,75 +216,77 @@ roof.position.set(0,2,-7);
 roof.rotation.y=Math.PI/4;
 scene.add(roof);
 
+// =====================
+// TUNELE I ICH KOLIZJE
+// =====================
 
- // =====================
- // TUNELE – POPRAWIONA WERSJA
- // =====================
+// Informacje o tunelach używane przez system kolizji.
+const tunnelCollisions=[];
 
-function tunnel(x, z, color, length = 2.8) {
- const group = new THREE.Group();
- group.position.set(x, 0, z);
+function tunnel(x,z,color,length=2.8){
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
  scene.add(group);
 
- const outerMat = new THREE.MeshStandardMaterial({
-  color: color,
-  roughness: 0.95,
-  side: THREE.DoubleSide
+ const outerMat=new THREE.MeshStandardMaterial({
+  color:color,
+  roughness:.95,
+  side:THREE.DoubleSide
  });
 
- const innerMat = new THREE.MeshStandardMaterial({
-  color: 0x40382e,
-  roughness: 1,
-  side: THREE.DoubleSide
+ const innerMat=new THREE.MeshStandardMaterial({
+  color:0x40382e,
+  roughness:1,
+  side:THREE.DoubleSide
  });
 
- // Główna pusta rura
- const tube = new THREE.Mesh(
-  new THREE.CylinderGeometry(
-   0.85, 0.85, length, 48, 1, true
-  ),
+ const tube=new THREE.Mesh(
+  new THREE.CylinderGeometry(.85,.85,length,48,1,true),
   outerMat
  );
-
- tube.rotation.x = Math.PI / 2;
- tube.position.y = 0.85;
- tube.castShadow = true;
+ tube.rotation.x=Math.PI/2;
+ tube.position.y=.85;
+ tube.castShadow=true;
  group.add(tube);
 
- // Ciemne wnętrze
- const inside = new THREE.Mesh(
-  new THREE.CylinderGeometry(
-   0.79, 0.79, length - 0.08, 48, 1, true
-  ),
+ const inside=new THREE.Mesh(
+  new THREE.CylinderGeometry(.79,.79,length-.08,48,1,true),
   innerMat
  );
-
- inside.rotation.x = Math.PI / 2;
- inside.position.y = 0.85;
+ inside.rotation.x=Math.PI/2;
+ inside.position.y=.85;
  group.add(inside);
 
- // Zaokrąglone obręcze na wejściach
- for (const end of [-1, 1]) {
-  const rim = new THREE.Mesh(
-   new THREE.TorusGeometry(0.82, 0.09, 16, 48),
+ for(const end of [-1,1]){
+  const rim=new THREE.Mesh(
+   new THREE.TorusGeometry(.82,.09,16,48),
    outerMat
   );
-
-  rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 0.85, end * length / 2);
-  rim.castShadow = true;
+  rim.rotation.x=Math.PI/2;
+  rim.position.set(0,.85,end*length/2);
+  rim.castShadow=true;
   group.add(rim);
  }
+
+ // Zapisujemy położenie i rozmiar tunelu.
+ tunnelCollisions.push({
+  x:x,
+  z:z,
+  length:length,
+  radius:.85,
+  safeWidth:.25
+ });
 
  return group;
 }
 
-// Dwa tunele
-tunnel(5, -5, 0x6a9c5d, 3.2);
-tunnel(7, 1, 0xb58a60, 2.8);
+tunnel(5,-5,0x6a9c5d,3.2);
+tunnel(7,1,0xb58a60,2.8);
 
+// =====================
+// MISKA
+// =====================
 
-// Miska
 const bowl=new THREE.Mesh(
  new THREE.CylinderGeometry(.75,.8,.3,32),
  mat(0x8e9ba2)
@@ -293,7 +295,7 @@ bowl.position.set(-4,.2,3);
 scene.add(bowl);
 
 // =====================
-// OGÓRKI DO ZJEDZENIA
+// OGÓRKI
 // =====================
 
 const cucumbers=[];
@@ -309,11 +311,9 @@ function createCucumber(x,z){
  body.rotation.z=Math.PI/2;
  group.add(body);
 
- // Końcówki
  sphere(group,-.42,0,0,.13,.13,.13,mat(0x286a29));
  sphere(group,.42,0,0,.13,.13,.13,mat(0x286a29));
 
- // Małe wypustki
  for(let i=0;i<5;i++){
   sphere(group,-.25+i*.12,.13,0,.025,.025,.025,mat(0xa6ce69));
  }
@@ -414,6 +414,7 @@ window.startGame=(name)=>{
 
  active=true;
  score=0;
+
  document.getElementById('score').textContent=score;
  document.getElementById('pigName').textContent=name;
 
@@ -421,7 +422,9 @@ window.startGame=(name)=>{
  document.getElementById('choose').style.display='none';
  document.getElementById('hud').style.display='block';
  document.getElementById('exit').style.display='block';
- document.getElementById('eat').style.display='block';
+
+ // Przycisk jedzenia początkowo jest ukryty.
+ document.getElementById('eat').style.display='none';
 
  document.getElementById('joystick').style.display=
   'ontouchstart' in window?'block':'none';
@@ -532,7 +535,49 @@ function resetJoy(){
 }
 
 // =====================
-// POPRAWIONE CHODZENIE
+// KOLIZJE TUNELI
+// =====================
+
+
+function canMoveTo(x,z){
+ const pigRadius=.48;
+
+ for(const t of tunnelCollisions){
+  const halfLength=t.length/2;
+
+  // Świnka jest przy tunelu wzdłuż jego długości.
+  const along=Math.abs(z-t.z);
+
+  if(along>halfLength+pigRadius)continue;
+
+  // Tunel ma wolny środek.
+  const distanceX=Math.abs(x-t.x);
+
+  // Blokujemy tylko wtedy, gdy świnka próbuje
+  // wejść w boczną ściankę tunelu.
+  if(distanceX>0.42 &&
+     distanceX<t.radius+pigRadius){
+   return false;
+  }
+ }
+
+ return true;
+}
+
+  // Ścianka boczna tunelu.
+  // Środek świnki musi pozostać w bezpiecznym korytarzu.
+  const distanceX=Math.abs(x-t.x);
+
+  if(distanceX>t.safeWidth){
+   return false;
+  }
+ }
+
+ return true;
+}
+
+// =====================
+// CHODZENIE
 // =====================
 
 const clock=new THREE.Clock();
@@ -563,17 +608,26 @@ function movement(dt){
  const sin=Math.sin(cameraYaw);
  const cos=Math.cos(cameraYaw);
 
- // W zawsze porusza w stronę, w którą patrzy kamera.
  const dx=(side*cos-forward*sin)*speed*dt;
  const dz=(-side*sin-forward*cos)*speed*dt;
 
- player.position.x=THREE.MathUtils.clamp(
+ const nextX=THREE.MathUtils.clamp(
   player.position.x+dx,-10.5,10.5
  );
 
- player.position.z=THREE.MathUtils.clamp(
+ const nextZ=THREE.MathUtils.clamp(
   player.position.z+dz,-10.5,10.5
  );
+
+ // Sprawdzamy ruch osobno w osiach.
+ // Dzięki temu świnka może przesuwać się wzdłuż ściany.
+ if(canMoveTo(nextX,player.position.z)){
+  player.position.x=nextX;
+ }
+
+ if(canMoveTo(player.position.x,nextZ)){
+  player.position.z=nextZ;
+ }
 
  if(len>.1){
   const angle=Math.atan2(dx,dz);
@@ -588,16 +642,10 @@ function movement(dt){
 }
 
 // =====================
-// JEDZENIE OGÓRKÓW
+// WYKRYWANIE OGÓRKÓW
 // =====================
 
-let eating=false;
-let eatTimer=0;
-let messageTimer=0;
-
-window.eatCucumber=()=>{
- if(!active||eating)return;
-
+function getClosestCucumber(){
  let closest=null;
  let distance=Infinity;
 
@@ -612,12 +660,45 @@ window.eatCucumber=()=>{
   }
  }
 
- if(!closest||distance>2.2){
-  showMessage('Podejdź bliżej do ogórka! 🥒');
+ return {cucumber:closest,distance:distance};
+}
+
+// Przycisk pokazuje się tylko blisko ogórka.
+function updateEatButton(){
+ const button=document.getElementById('eat');
+
+ if(!active){
+  button.style.display='none';
   return;
  }
 
- closest.visible=false;
+ const result=getClosestCucumber();
+
+ if(result.cucumber && result.distance<=2.2){
+  button.style.display='block';
+ }else{
+  button.style.display='none';
+ }
+}
+
+// =====================
+// JEDZENIE OGÓRKÓW
+// =====================
+
+let eating=false;
+let eatTimer=0;
+let messageTimer=0;
+
+window.eatCucumber=()=>{
+ if(!active||eating)return;
+
+ const result=getClosestCucumber();
+
+ if(!result.cucumber||result.distance>2.2){
+  return;
+ }
+
+ result.cucumber.visible=false;
  score++;
 
  document.getElementById('score').textContent=score;
@@ -667,6 +748,7 @@ function animate(){
 
  movement(dt);
  updateCamera(dt);
+ updateEatButton();
 
  if(!active){
   tofik.position.y=Math.sin(clock.elapsedTime*2)*.025;
@@ -685,6 +767,7 @@ function animate(){
 
  if(messageTimer>0){
   messageTimer-=dt;
+
   if(messageTimer<=0){
    document.getElementById('message').style.display='none';
   }
