@@ -3,400 +3,709 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tofik i Oreo — Lobby</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tofik i Oreo Online</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#18251d;font-family:Arial,sans-serif;color:white}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;font-family:Arial;background:#9ec9b4}
+#game{position:fixed;inset:0}
 canvas{display:block}
-#menu{
- position:fixed;inset:0;z-index:5;
- display:flex;align-items:center;
- justify-content:flex-start;padding:7%;
- pointer-events:none;
- background:linear-gradient(90deg,rgba(8,20,13,.85),rgba(8,20,13,.35),transparent);
+
+#menu,#choose{
+ position:fixed;inset:0;z-index:10;
+ display:flex;align-items:center;justify-content:center;
+ background:#173d30dd;color:white;text-align:center;padding:15px
 }
-.panel{pointer-events:auto;max-width:390px;width:100%}
-h1{
- font-size:clamp(38px,7vw,72px);line-height:.95;
- margin:0 0 12px;color:#c5f58a;
- text-shadow:3px 4px #31552c;
+#choose{display:none;z-index:11}
+.panel{
+ width:min(420px,100%);padding:28px 20px;
+ border:2px solid #d5efb7;border-radius:24px;
+ background:#244e3e;
 }
-.subtitle{font-size:17px;color:#e3f2d9;margin-bottom:30px}
+h1{color:#d7f39a;font-size:38px}
 button{
- width:100%;padding:16px;margin:7px 0;
- border:0;border-radius:12px;
- background:#83c957;color:#17301a;
- font-weight:bold;font-size:18px;cursor:pointer;
- box-shadow:0 5px 0 #477d37;
+ border:0;border-radius:13px;padding:14px;
+ margin:6px;width:90%;font-size:17px;
+ font-weight:bold;background:#a7d96c;color:#193b24;
+ touch-action:manipulation;
 }
-button:active{transform:translateY(4px);box-shadow:none}
-.secondary{background:#e5e5c4;box-shadow:0 5px 0 #a2a27d}
-#hint{
- position:fixed;bottom:15px;left:0;right:0;
- text-align:center;color:#e4eedc;
- text-shadow:1px 2px 3px #000;
- font-size:13px;pointer-events:none;z-index:4
+.secondary{background:#e5e5d1}
+
+#hud{
+ display:none;position:fixed;top:12px;left:12px;
+ z-index:4;color:white;background:#173c2ddd;
+ padding:12px;border-radius:12px;font-size:14px;
 }
-#settings,#message{
- display:none;position:fixed;inset:0;z-index:10;
- background:#0009;align-items:center;justify-content:center;padding:20px
+#exit{
+ display:none;position:fixed;top:12px;right:12px;
+ width:auto;z-index:5;
 }
-.dialog{
- background:#25472e;border:2px solid #9bdc77;
- padding:25px;border-radius:18px;width:min(380px,100%);
- text-align:center
+#message{
+ display:none;position:fixed;top:75px;left:50%;
+ transform:translateX(-50%);
+ background:#244e3e;color:white;padding:12px 20px;
+ border-radius:12px;z-index:5;text-align:center;
 }
-.dialog h2{color:#c5f58a}
-.dialog button{margin-top:12px}
-#startScreen{display:block}
-#gameScreen{display:none}
-@media(max-width:600px){
- #menu{align-items:flex-end;padding:25px 22px 65px;
- background:linear-gradient(0deg,rgba(8,20,13,.95),transparent 90%)}
- .panel{max-width:none}
- h1{font-size:46px}
- button{padding:13px}
+#eat{
+ display:none;position:fixed;bottom:35px;right:25px;
+ width:auto;z-index:5;background:#9cda62;
+}
+#joystick{
+ display:none;position:fixed;bottom:25px;left:20px;
+ width:125px;height:125px;border-radius:50%;
+ background:#ffffff55;border:3px solid #ffffff99;
+ z-index:5;touch-action:none;
+}
+#stick{
+ position:absolute;width:52px;height:52px;
+ left:34px;top:34px;border-radius:50%;
+ background:#d7f39a;border:3px solid #47744c;
+ pointer-events:none;
 }
 </style>
 </head>
 <body>
 
+<div id="game"></div>
+
 <div id="menu">
  <div class="panel">
-  <div id="startScreen">
-   <h1>TOFIK<br>& OREO</h1>
-   <div class="subtitle">Wielka przygoda zaczyna się tutaj 🥒</div>
-   <button onclick="play()">▶ GRAJ</button>
-   <button class="secondary" onclick="showSettings()">⚙ USTAWIENIA</button>
-   <button class="secondary" onclick="exitGame()">WYJDŹ</button>
-  </div>
-  <div id="gameScreen">
-   <h1>WITAJ!</h1>
-   <div class="subtitle">Lobby jest gotowe. Następny etap to właściwa gra!</div>
-   <button onclick="backToMenu()">↩ POWRÓT DO MENU</button>
-  </div>
+  <h1>TOFIK I OREO</h1>
+  <h2>ONLINE 🥒</h2>
+  <p>Witaj w świecie świnek morskich!</p>
+  <button onclick="openChoose()">GRAJ</button>
+  <p>Wersja 0.2</p>
+  <p>Nowe jedzenie ogórków!</p>
  </div>
 </div>
 
-<div id="settings">
- <div class="dialog">
-  <h2>⚙ Ustawienia</h2>
-  <p>Jakość grafiki</p>
-  <button onclick="setQuality('high')">Wysoka</button>
-  <button onclick="setQuality('low')" class="secondary">Niska — lepsza wydajność</button>
-  <button class="secondary" onclick="hideSettings()">ZAMKNIJ</button>
+<div id="choose">
+ <div class="panel">
+  <h2>Wybierz świnkę</h2>
+  <button onclick="startGame('Tofik')">🐹 TOFIK</button>
+  <button onclick="startGame('Oreo')">🐹 OREO</button>
+  <button class="secondary" onclick="closeChoose()">WRÓĆ</button>
  </div>
 </div>
 
-<div id="message">
- <div class="dialog">
-  <h2>🐹 Tofik i Oreo</h2>
-  <p id="messageText"></p>
-  <button onclick="closeMessage()">OK</button>
- </div>
+<div id="hud">
+ <b id="pigName">Tofik</b><br>
+ <span>🥒 Ogórki: <span id="score">0</span></span><br>
+ <span>Lobby – Pokój świnek</span>
 </div>
 
-<div id="hint">Przeciągaj palcem lub myszką, aby obracać kamerę</div>
+<div id="message"></div>
+
+<button id="exit" onclick="exitGame()">MENU</button>
+<button id="eat" onclick="eatCucumber()">🥒 ZJEDZ</button>
+
+<div id="joystick">
+ <div id="stick"></div>
+</div>
 
 <script type="importmap">
 {
  "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
  }
 }
 </script>
 
 <script type="module">
-import * as THREE from "three";
+import * as THREE from 'three';
+
+// =====================
+// SILNIK
+// =====================
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9cc9d0);
-scene.fog=new THREE.Fog(0x9cc9d0,16,32);
+scene.background=new THREE.Color(0x9ec9b4);
+scene.fog=new THREE.Fog(0x9ec9b4,25,55);
 
 const camera=new THREE.PerspectiveCamera(
- 60,innerWidth/innerHeight,.1,100
+ 65,innerWidth/innerHeight,0.1,100
 );
-camera.position.set(7,5,9);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
 
-// ŚWIATŁO
-scene.add(new THREE.HemisphereLight(0xffffff,0x596c45,2));
+document.getElementById('game').appendChild(renderer.domElement);
 
-const sun=new THREE.DirectionalLight(0xfff1d5,2.4);
-sun.position.set(-5,10,7);
+scene.add(new THREE.HemisphereLight(0xe7fff1,0x74604b,2));
+
+const sun=new THREE.DirectionalLight(0xffedcc,2);
+sun.position.set(-7,13,8);
 sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
 scene.add(sun);
 
-// MATERIAŁY
-function mat(color,roughness=0.85){
- return new THREE.MeshStandardMaterial({color,roughness});
-}
-const green=mat(0x789d58);
-const floorMat=mat(0xc9a879);
-const wallMat=mat(0xe5d9bb);
-const wood=mat(0x97633d);
-const dark=mat(0x42372e);
-const white=mat(0xf1eee2);
-const black=mat(0x25221f);
-const brown=mat(0x9b6845);
+// =====================
+// MATERIAŁY I OBIEKTY
+// =====================
 
-// POMOCNICZE
-function box(w,h,d,x,y,z,material){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),material
+function mat(color){
+ return new THREE.MeshStandardMaterial({color,roughness:.9});
+}
+
+const wood=mat(0x96643d);
+const dark=mat(0x593a29);
+const cream=mat(0xe9d9b8);
+const white=mat(0xf5eee0);
+const green=mat(0x75a956);
+
+function box(parent,x,y,z,sx,sy,sz,m){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);
+ o.position.set(x,y,z);
+ o.castShadow=true;
+ o.receiveShadow=true;
+ parent.add(o);
+ return o;
+}
+
+function sphere(parent,x,y,z,sx,sy,sz,m){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m);
+ o.position.set(x,y,z);
+ o.scale.set(sx,sy,sz);
+ o.castShadow=true;
+ parent.add(o);
+ return o;
+}
+
+// =====================
+// POKÓJ
+// =====================
+
+box(scene,0,-.3,0,24,.6,24,wood);
+box(scene,0,5,-12,24,10,.5,cream);
+box(scene,-12,5,0,.5,10,24,cream);
+box(scene,12,5,0,.5,10,24,cream);
+
+box(scene,0,.03,0,10,.08,9,mat(0x688c62));
+
+// Okno
+box(scene,0,5,-11.68,5,3.2,.15,mat(0x85c7d7));
+box(scene,0,5,-11.5,.15,3.3,.2,white);
+box(scene,0,5,-11.5,5,.15,.2,white);
+
+// Klatka
+box(scene,-7,.6,-6,5,.3,4,dark);
+box(scene,-7,1.2,-6,4.8,.12,3.8,mat(0xd8bd74));
+box(scene,-7,1.7,-7.9,4.8,1.5,.12,wood);
+box(scene,-9.4,1.7,-6,.12,1.5,3.8,wood);
+box(scene,-4.6,1.7,-6,.12,1.5,3.8,wood);
+
+for(let i=0;i<13;i++){
+ const rod=new THREE.Mesh(
+  new THREE.CylinderGeometry(.035,.035,.15,12),
+  white
  );
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- scene.add(mesh);
- return mesh;
+ rod.position.set(-9.3+i*.38,1.75,-4.1);
+ scene.add(rod);
 }
-function sphere(x,y,z,sx,sy,sz,material){
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(1,24,16),material
- );
- mesh.position.set(x,y,z);
- mesh.scale.set(sx,sy,sz);
- mesh.castShadow=true;
- scene.add(mesh);
- return mesh;
-}
-function cylinder(x,y,z,r1,r2,h,material){
- const mesh=new THREE.Mesh(
-  new THREE.CylinderGeometry(r1,r2,h,16),material
- );
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- scene.add(mesh);
- return mesh;
-}
+box(scene,-7,2.55,-6,5,.15,4,dark);
 
-// PODŁOGA I ŚCIANY
-box(20,.3,20,0,-.2,0,floorMat);
-box(20,8,.3,0,3.8,-7,wallMat);
-box(.3,8,20,-7,3.8,0,wallMat);
-
-// LISTWY
-box(20,.18,.2,0,.05,-6.8,wood);
-box(.2,.18,20,-6.8,.05,0,wood);
-
-// OKNO
-box(3.2,2.5,.18,-2.5,4,-6.7,white);
-box(2.9,2.2,.1,-2.5,4,-6.55,mat(0x9ed3df));
-box(.12,2.2,.15,-2.5,4,-6.4,white);
-box(2.9,.12,.15,-2.5,4,-6.4,white);
-
-// SŁOŃCE ZA OKNEM
-sphere(-3.3,4.7,-6.35,.35,.35,.1,mat(0xffd66e));
-
-// DYWAN
-const rug=new THREE.Mesh(
- new THREE.CylinderGeometry(3,3,.08,64),mat(0x668d50)
-);
-rug.position.set(0,.01,0);
-rug.receiveShadow=true;
-scene.add(rug);
-
-// KLATKA
-box(4,1.8,2.5,0,1.05,-3.6,wood);
-box(3.8,.12,2.3,0,2,-3.6,mat(0xd0a36d));
-box(3.8,.1,2.3,0,.18,-3.6,mat(0x8c633f));
-
-// ŚCIANKI KLATKI — PRĘTY
-const barMat=mat(0xd5d9d0,.4);
-for(let x=-1.8;x<=1.81;x+=.3){
- cylinder(x,1.08,-2.35,.025,.025,1.7,barMat);
-}
-for(let x=-1.8;x<=1.81;x+=.3){
- cylinder(x,1.08,-4.83,.025,.025,1.7,barMat);
-}
-for(let z=-4.8;z<=-2.36;z+=.3){
- cylinder(-1.9,1.08,z,.025,.025,1.7,barMat);
- cylinder(1.9,1.08,z,.025,.025,1.7,barMat);
-}
-
-// DOMEK W KLATCE
-box(1.1,.8,.9,-1.1,.6,-4,wood);
+// Domek
+box(scene,0,.65,-7,3.3,1.2,2.5,wood);
 const roof=new THREE.Mesh(
- new THREE.ConeGeometry(.85,.65,4),
- wood
+ new THREE.ConeGeometry(2.4,1.4,4),dark
 );
-roof.position.set(-1.1,1.3,-4);
+roof.position.set(0,2,-7);
 roof.rotation.y=Math.PI/4;
-roof.castShadow=true;
 scene.add(roof);
 
-// ŚCIÓŁKA
-for(let i=0;i<30;i++){
- const x=(Math.random()-.5)*3.3;
- const z=-3.6+(Math.random()-.5)*2;
- sphere(x,.27,z,.12,.025,.09,mat(0xd8bd83));
-}
 
-// MISKA
-cylinder(1.2,.32,-3.8,.4,.32,.25,mat(0x8db5cb));
-cylinder(1.2,.46,-3.8,.3,.3,.04,mat(0x85b54e));
+ // =====================
+ // TUNELE – POPRAWIONA WERSJA
+ // =====================
 
-// ŚWINKA MORSKA
-function guineaPig(x,z,bodyMaterial,patchMaterial){
- const group=new THREE.Group();
- group.position.set(x,.35,z);
+function tunnel(x, z, color, length = 2.8) {
+ const group = new THREE.Group();
+ group.position.set(x, 0, z);
  scene.add(group);
 
- function part(sx,sy,sz,px,py,pz,material){
-  const m=new THREE.Mesh(
-   new THREE.SphereGeometry(1,24,16),material
+ const outerMat = new THREE.MeshStandardMaterial({
+  color: color,
+  roughness: 0.95,
+  side: THREE.DoubleSide
+ });
+
+ const innerMat = new THREE.MeshStandardMaterial({
+  color: 0x40382e,
+  roughness: 1,
+  side: THREE.DoubleSide
+ });
+
+ // Główna pusta rura
+ const tube = new THREE.Mesh(
+  new THREE.CylinderGeometry(
+   0.85, 0.85, length, 48, 1, true
+  ),
+  outerMat
+ );
+
+ tube.rotation.x = Math.PI / 2;
+ tube.position.y = 0.85;
+ tube.castShadow = true;
+ group.add(tube);
+
+ // Ciemne wnętrze
+ const inside = new THREE.Mesh(
+  new THREE.CylinderGeometry(
+   0.79, 0.79, length - 0.08, 48, 1, true
+  ),
+  innerMat
+ );
+
+ inside.rotation.x = Math.PI / 2;
+ inside.position.y = 0.85;
+ group.add(inside);
+
+ // Zaokrąglone obręcze na wejściach
+ for (const end of [-1, 1]) {
+  const rim = new THREE.Mesh(
+   new THREE.TorusGeometry(0.82, 0.09, 16, 48),
+   outerMat
   );
-  m.scale.set(sx,sy,sz);
-  m.position.set(px,py,pz);
-  m.castShadow=true;
-  group.add(m);
+
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(0, 0.85, end * length / 2);
+  rim.castShadow = true;
+  group.add(rim);
  }
- // ciało
- part(.57,.4,.85,0,0,0,bodyMaterial);
- // głowa
- part(.4,.36,.38,0,.12,.65,bodyMaterial);
- // łatka
- part(.25,.22,.13,.15,.25,.89,patchMaterial);
- // uszy
- part(.15,.16,.09,-.3,.32,.65,bodyMaterial);
- part(.15,.16,.09,.3,.32,.65,bodyMaterial);
- // oczy
- part(.045,.05,.035,-.25,.2,.96,black);
- part(.045,.05,.035,.25,.2,.96,black);
- // nosek
- part(.08,.055,.05,0,.03,1.02,mat(0xd78c91));
- // łapki
- for(const a of [-.35,.35]){
-  part(.14,.11,.17,a,-.3,.45,bodyMaterial);
-  part(.14,.11,.17,a,-.3,-.4,bodyMaterial);
- }
+
  return group;
 }
 
-const tofik=guineaPig(-.8,.2,brown,mat(0xd9c4a0));
-const oreo=guineaPig(.85,.3,white,black);
+// Dwa tunele
+tunnel(5, -5, 0x6a9c5d, 3.2);
+tunnel(7, 1, 0xb58a60, 2.8);
 
-// ZABAWKI W POKOJU
-// piłeczka
-sphere(-3,.25,1.5,.24,.24,.24,mat(0xe5bd45));
-// tunel
-const tunnel=new THREE.Mesh(
- new THREE.CylinderGeometry(.55,.55,1.7,32,1,true),
- mat(0x6a9c51)
+
+// Miska
+const bowl=new THREE.Mesh(
+ new THREE.CylinderGeometry(.75,.8,.3,32),
+ mat(0x8e9ba2)
 );
-tunnel.rotation.z=Math.PI/2;
-tunnel.position.set(3,.55,-1);
-tunnel.castShadow=true;
-scene.add(tunnel);
+bowl.position.set(-4,.2,3);
+scene.add(bowl);
 
-// STOLIK
-box(2,.15,1.2,3,1.2,-4,wood);
-for(const x of [2.2,3.8]){
- for(const z of [-4.4,-3.6]){
-  box(.12,1,.12,x,.6,z,wood);
+// =====================
+// OGÓRKI DO ZJEDZENIA
+// =====================
+
+const cucumbers=[];
+
+function createCucumber(x,z){
+ const group=new THREE.Group();
+ group.position.set(x,.3,z);
+
+ const body=new THREE.Mesh(
+  new THREE.CapsuleGeometry(.14,.65,5,12),
+  mat(0x388b35)
+ );
+ body.rotation.z=Math.PI/2;
+ group.add(body);
+
+ // Końcówki
+ sphere(group,-.42,0,0,.13,.13,.13,mat(0x286a29));
+ sphere(group,.42,0,0,.13,.13,.13,mat(0x286a29));
+
+ // Małe wypustki
+ for(let i=0;i<5;i++){
+  sphere(group,-.25+i*.12,.13,0,.025,.025,.025,mat(0xa6ce69));
  }
+
+ scene.add(group);
+ cucumbers.push(group);
 }
 
-// KAMERA — OBRACANIE
-let angle=Math.atan2(camera.position.x,camera.position.z);
-let distance=12;
-let cameraHeight=5;
-let dragging=false,lastX=0,lastY=0;
+createCucumber(-3.8,3);
+createCucumber(3,3);
+createCucumber(5,5);
+createCucumber(-8,2);
+createCucumber(8,-3);
+createCucumber(1,-2);
 
-function updateCamera(){
- camera.position.set(
-  Math.sin(angle)*distance,
-  cameraHeight,
-  Math.cos(angle)*distance
- );
- camera.lookAt(0,1.2,-1);
+// =====================
+// ŚWINKI
+// =====================
+
+function createPig(type){
+ const pig=new THREE.Group();
+
+ const fur=mat(type==='Tofik'?0xe4c18b:0xece7db);
+ const brown=mat(0x9a6840);
+ const black=mat(0x242020);
+ const pink=mat(0xc77d7d);
+
+ sphere(pig,0,.55,0,.68,.46,.9,fur);
+
+ if(type==='Tofik'){
+  sphere(pig,-.4,.72,.1,.3,.3,.5,brown);
+  sphere(pig,.4,.72,-.3,.3,.3,.45,black);
+ }else{
+  sphere(pig,-.4,.72,-.15,.3,.3,.5,black);
+  sphere(pig,.38,.72,.15,.3,.3,.42,brown);
+ }
+
+ sphere(pig,0,.83,.72,.53,.47,.5,fur);
+
+ if(type==='Tofik'){
+  sphere(pig,-.29,1.02,.88,.23,.29,.2,brown);
+  sphere(pig,.27,1,.92,.19,.25,.18,black);
+ }else{
+  sphere(pig,-.3,1.02,.91,.24,.28,.19,black);
+ }
+
+ for(const x of [-.43,.43]){
+  sphere(pig,x,1.18,.65,.2,.23,.09,fur);
+  sphere(pig,x,1.19,.72,.11,.13,.04,pink);
+ }
+
+ for(const x of [-.28,.28]){
+  sphere(pig,x,.9,1.12,.075,.085,.055,black);
+  sphere(pig,x-.02,.93,1.17,.022,.025,.015,white);
+ }
+
+ sphere(pig,0,.68,1.2,.22,.16,.17,white);
+ sphere(pig,0,.74,1.34,.09,.07,.06,pink);
+
+ for(const x of [-.4,.4]){
+  for(const z of [-.5,.5]){
+   sphere(pig,x,.18,z,.17,.16,.2,fur);
+  }
+ }
+
+ scene.add(pig);
+ return pig;
 }
-updateCamera();
 
-renderer.domElement.addEventListener("pointerdown",e=>{
- dragging=true;lastX=e.clientX;lastY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
-});
-renderer.domElement.addEventListener("pointermove",e=>{
- if(!dragging)return;
- angle-=(e.clientX-lastX)*.006;
- cameraHeight=Math.max(2.5,Math.min(8,
-  cameraHeight+(lastY-e.clientY)*.02
- ));
- lastX=e.clientX;lastY=e.clientY;
- updateCamera();
-});
-renderer.domElement.addEventListener("pointerup",()=>{
- dragging=false;
-});
-renderer.domElement.addEventListener("pointercancel",()=>{
- dragging=false;
-});
+const tofik=createPig('Tofik');
+const oreo=createPig('Oreo');
 
-// PRZYCISKI
-window.play=()=>{
- document.getElementById("startScreen").style.display="none";
- document.getElementById("gameScreen").style.display="block";
- document.getElementById("menu").style.background="transparent";
- document.getElementById("hint").textContent=
- "Lobby 3D — przeciągaj ekran, aby oglądać pokój";
+tofik.position.set(-2,0,1);
+oreo.position.set(2,0,1);
+
+let player=tofik;
+
+// =====================
+// MENU
+// =====================
+
+let active=false;
+let score=0;
+
+window.openChoose=()=>{
+ document.getElementById('choose').style.display='flex';
 };
-window.backToMenu=()=>{
- document.getElementById("startScreen").style.display="block";
- document.getElementById("gameScreen").style.display="none";
- document.getElementById("menu").style.background=
- "linear-gradient(90deg,rgba(8,20,13,.85),rgba(8,20,13,.35),transparent)";
+
+window.closeChoose=()=>{
+ document.getElementById('choose').style.display='none';
 };
-window.showSettings=()=>{
- document.getElementById("settings").style.display="flex";
+
+window.startGame=(name)=>{
+ player=name==='Tofik'?tofik:oreo;
+
+ tofik.visible=name==='Tofik';
+ oreo.visible=name==='Oreo';
+
+ active=true;
+ score=0;
+ document.getElementById('score').textContent=score;
+ document.getElementById('pigName').textContent=name;
+
+ document.getElementById('menu').style.display='none';
+ document.getElementById('choose').style.display='none';
+ document.getElementById('hud').style.display='block';
+ document.getElementById('exit').style.display='block';
+ document.getElementById('eat').style.display='block';
+
+ document.getElementById('joystick').style.display=
+  'ontouchstart' in window?'block':'none';
+
+ cameraYaw=0;
+ cameraPitch=.22;
 };
-window.hideSettings=()=>{
- document.getElementById("settings").style.display="none";
-};
-window.setQuality=(quality)=>{
- renderer.setPixelRatio(
-  quality==="high"?Math.min(devicePixelRatio,1.7):1
- );
- hideSettings();
-};
+
 window.exitGame=()=>{
- document.getElementById("messageText").textContent=
- "Nie można zamknąć karty automatycznie. Możesz po prostu wrócić do poprzedniej strony.";
- document.getElementById("message").style.display="flex";
-};
-window.closeMessage=()=>{
- document.getElementById("message").style.display="none";
+ active=false;
+ document.getElementById('menu').style.display='flex';
+ document.getElementById('hud').style.display='none';
+ document.getElementById('exit').style.display='none';
+ document.getElementById('eat').style.display='none';
+ document.getElementById('joystick').style.display='none';
+ document.getElementById('message').style.display='none';
 };
 
-// ANIMACJA
+// =====================
+// STEROWANIE
+// =====================
+
+const keys={};
+
+window.addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+
+ if(e.key.toLowerCase()==='e') eatCucumber();
+});
+
+window.addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+// =====================
+// KAMERA
+// =====================
+
+let cameraYaw=0;
+let cameraPitch=.22;
+
+let dragging=false;
+let lastX=0,lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ dragging=true;
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+window.addEventListener('pointerup',()=>dragging=false);
+
+window.addEventListener('pointermove',e=>{
+ if(!dragging||!active)return;
+
+ cameraYaw-=(e.clientX-lastX)*.005;
+ cameraPitch=THREE.MathUtils.clamp(
+  cameraPitch+(e.clientY-lastY)*.003,-.1,.85
+ );
+
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+// =====================
+// JOYSTICK
+// =====================
+
+const joystick=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+
+let joyX=0,joyY=0,joyActive=false;
+
+joystick.addEventListener('pointerdown',e=>{
+ joyActive=true;
+ joystick.setPointerCapture(e.pointerId);
+ updateJoy(e);
+});
+
+joystick.addEventListener('pointermove',e=>{
+ if(joyActive)updateJoy(e);
+});
+
+joystick.addEventListener('pointerup',resetJoy);
+joystick.addEventListener('pointercancel',resetJoy);
+
+function updateJoy(e){
+ const r=joystick.getBoundingClientRect();
+ let x=e.clientX-r.left-62.5;
+ let y=e.clientY-r.top-62.5;
+
+ const len=Math.hypot(x,y);
+ if(len>38){x=x/len*38;y=y/len*38;}
+
+ joyX=x/38;
+ joyY=y/38;
+
+ stick.style.left=(34+x)+'px';
+ stick.style.top=(34+y)+'px';
+}
+
+function resetJoy(){
+ joyActive=false;
+ joyX=0;
+ joyY=0;
+ stick.style.left='34px';
+ stick.style.top='34px';
+}
+
+// =====================
+// POPRAWIONE CHODZENIE
+// =====================
+
 const clock=new THREE.Clock();
+
+function movement(dt){
+ if(!active)return;
+
+ let forward=0;
+ let side=0;
+
+ if(keys['w']||keys['arrowup'])forward++;
+ if(keys['s']||keys['arrowdown'])forward--;
+ if(keys['a']||keys['arrowleft'])side--;
+ if(keys['d']||keys['arrowright'])side++;
+
+ forward-=joyY;
+ side+=joyX;
+
+ const len=Math.hypot(forward,side);
+
+ if(len>1){
+  forward/=len;
+  side/=len;
+ }
+
+ const speed=3.4;
+
+ const sin=Math.sin(cameraYaw);
+ const cos=Math.cos(cameraYaw);
+
+ // W zawsze porusza w stronę, w którą patrzy kamera.
+ const dx=(side*cos-forward*sin)*speed*dt;
+ const dz=(-side*sin-forward*cos)*speed*dt;
+
+ player.position.x=THREE.MathUtils.clamp(
+  player.position.x+dx,-10.5,10.5
+ );
+
+ player.position.z=THREE.MathUtils.clamp(
+  player.position.z+dz,-10.5,10.5
+ );
+
+ if(len>.1){
+  const angle=Math.atan2(dx,dz);
+
+  player.rotation.y=THREE.MathUtils.lerp(
+   player.rotation.y,angle,Math.min(dt*9,1)
+  );
+ }
+
+ player.position.y=len>.1?
+  Math.abs(Math.sin(clock.elapsedTime*12))*.07:0;
+}
+
+// =====================
+// JEDZENIE OGÓRKÓW
+// =====================
+
+let eating=false;
+let eatTimer=0;
+let messageTimer=0;
+
+window.eatCucumber=()=>{
+ if(!active||eating)return;
+
+ let closest=null;
+ let distance=Infinity;
+
+ for(const c of cucumbers){
+  if(!c.visible)continue;
+
+  const d=player.position.distanceTo(c.position);
+
+  if(d<distance){
+   distance=d;
+   closest=c;
+  }
+ }
+
+ if(!closest||distance>2.2){
+  showMessage('Podejdź bliżej do ogórka! 🥒');
+  return;
+ }
+
+ closest.visible=false;
+ score++;
+
+ document.getElementById('score').textContent=score;
+
+ eating=true;
+ eatTimer=1.1;
+
+ showMessage('CHRRUP! 🥒 Ogórek zjedzony!');
+};
+
+function showMessage(text){
+ const m=document.getElementById('message');
+ m.textContent=text;
+ m.style.display='block';
+ messageTimer=1.8;
+}
+
+// =====================
+// KAMERA PODĄŻAJĄCA
+// =====================
+
+function updateCamera(dt){
+ const target=active?player.position:new THREE.Vector3(0,0,0);
+
+ const distance=7;
+ const horizontal=Math.cos(cameraPitch)*distance;
+
+ const desired=new THREE.Vector3(
+  target.x+Math.sin(cameraYaw)*horizontal,
+  target.y+2.5+Math.sin(cameraPitch)*distance,
+  target.z+Math.cos(cameraYaw)*horizontal
+ );
+
+ camera.position.lerp(desired,Math.min(dt*5,1));
+
+ camera.lookAt(target.x,target.y+.8,target.z);
+}
+
+// =====================
+// ANIMACJA
+// =====================
+
 function animate(){
  requestAnimationFrame(animate);
- const t=clock.getElapsedTime();
- tofik.position.y=.35+Math.sin(t*2)*.035;
- oreo.position.y=.35+Math.sin(t*2+1)*.035;
- tofik.rotation.y=Math.sin(t*.6)*.08;
- oreo.rotation.y=Math.sin(t*.6+1)*.08;
+
+ const dt=Math.min(clock.getDelta(),.05);
+
+ movement(dt);
+ updateCamera(dt);
+
+ if(!active){
+  tofik.position.y=Math.sin(clock.elapsedTime*2)*.025;
+  oreo.position.y=Math.sin(clock.elapsedTime*2+1)*.025;
+ }
+
+ if(eating){
+  eatTimer-=dt;
+  player.position.y=Math.abs(Math.sin(clock.elapsedTime*17))*.09;
+
+  if(eatTimer<=0){
+   eating=false;
+   player.position.y=0;
+  }
+ }
+
+ if(messageTimer>0){
+  messageTimer-=dt;
+  if(messageTimer<=0){
+   document.getElementById('message').style.display='none';
+  }
+ }
+
  renderer.render(scene,camera);
 }
+
 animate();
 
-window.addEventListener("resize",()=>{
+// =====================
+// EKRAN
+// =====================
+
+window.addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 });
+
 </script>
 </body>
 </html>
-
