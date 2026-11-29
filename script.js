@@ -141,25 +141,30 @@
 
   cylinder(-6,.54,-4.5,.48,.18,M.bowl);
 
-  // WYBIEG
-  box("trawa",2,-.02,1.5,12,.16,13,M.grass,false);
+// WYBIEG – PRZED KLATKĄ
+box("trawa",-6,-.02,1.5,12,.16,9,M.grass,false);
 
-  function fence(x,z,w,d){
-    box("ogrodzenie",x,.48,z,w,.96,d,M.lightWood);
-    box("listwa",x,.99,z,w+.08,.12,d+.08,M.wood);
-  }
+function fence(x,z,w,d){
+  box("ogrodzenie",x,.48,z,w,.96,d,M.lightWood);
+  box("listwa",x,.99,z,w+.08,.12,d+.08,M.wood);
+}
 
-  fence(2,-5,12,.16);
-  fence(8,1.5,.16,13);
-  fence(2,8,12,.16);
-  fence(-4,-3.9,.16,2.2);
-  fence(-4,4.7,.16,6.6);
+// TYLNA ŚCIANA – Z PRZERWĄ NA PRZEJŚCIE
+fence(-9.1,-3,5.8,.16);
+fence(-2.9,-3,5.8,.16);
 
-  // ŁĄCZNIK
-  box("przejscie",-5.6,.23,-2,3.2,.12,2.5,M.lightWood,false);
-  box("bok przejscia",-7.25,.55,-2,.14,1.1,2.5,M.wood);
-  box("bok przejscia",-4,.55,-2,.14,1.1,2.5,M.wood);
+// BOKI
+fence(-12,1.5,.16,9);
+fence(0,1.5,.16,9);
 
+// PRZEDNIA ŚCIANA
+fence(-6,6,12,.16);
+
+  // PRZEJŚCIE Z KLATKI DO WYBIEGU
+box("przejscie",-6,.23,-1.75,2.4,.12,2.5,M.lightWood,false);
+
+box("bok przejscia",-7.25,.55,-1.75,.14,1.1,2.5,M.wood);
+box("bok przejscia",-4.75,.55,-1.75,.14,1.1,2.5,M.wood);
   // POWIĘKSZONE TUNELE
   function tunnel(x,z,length,rotation=0){
     const group=new THREE.Group();
@@ -218,9 +223,9 @@
     if(x>-9.7 && x<-2.3 && z>-8.7 && z<-3.2)
       return .45;
 
-    if(x>-7.2 && x<-4.05 && z>=-3.2 && z<-.75){
-      const t=(z+3.2)/2.45;
-      return .45*(1-t);
+    if(x>-7.2 && x<-4.8 && z>=-3.2 && z<-.5){
+  const t=(z+3.2)/2.7;
+  return .45*(1-t);
     }
     return 0;
   }
