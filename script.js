@@ -121,7 +121,7 @@
   const cageX=-5;
   const cageZ=-6;
 
-  box("podstawa klatki",cageX,.22,cageZ,9,.44,6.5,M.wood);
+  box("podstawa klatki",cageX,.22,cageZ,9,.44,6.5,M.wood,false);
   box("podloze klatki",cageX,.47,cageZ,8.7,.08,6.2,M.bedding,false);
 
   // ŚCIANY KLATKI
