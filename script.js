@@ -116,7 +116,7 @@
   box("lewa sciana",-19.8,3,0,.3,6,40,M.wall,false);
   box("prawa sciana",19.8,3,0,.3,6,40,M.wall,false);
 
-  // KLATKA – Z TYŁU
+  // KLATKA
 
   const cageX=-5;
   const cageZ=-6;
@@ -127,7 +127,7 @@
   // ŚCIANY KLATKI
 
   box("tyl klatki",-5,1.45,-9.2,9,1.9,.15,M.wood);
-  box("lewa klatka",-9.5,1.4,-6, .15,1.8,6.3,M.wood);
+  box("lewa klatka",-9.5,1.4,-6,.15,1.8,6.3,M.wood);
   box("prawa klatka",-.5,1.4,-6,.15,1.8,6.3,M.wood);
 
   // PRZÓD KLATKI – OTWÓR NA PRZEJŚCIE
@@ -135,7 +135,7 @@
   box("przod lewy",-8.1,1.3,-2.8,2.8,1.6,.15,M.wood);
   box("przod prawy",-1.9,1.3,-2.8,2.8,1.6,.15,M.wood);
 
-  // GÓRNA LISTWA Z PRZERWĄ
+  // GÓRNA LISTWA
 
   box("gorna listwa lewa",-8.1,2.15,-2.8,2.8,.12,.15,M.lightWood);
   box("gorna listwa prawa",-1.9,2.15,-2.8,2.8,.12,.15,M.lightWood);
@@ -147,7 +147,7 @@
     cylinder(x,1.2,-2.8,.025,1.4,M.metal);
   }
 
-  // DOMKI – DALEKO OD SPAWNÓW
+  // DOMKI W KLATCE
 
   function hut(x,z){
     box("domek",x,1.0,z,1.7,1.0,1.5,M.wood);
@@ -162,7 +162,7 @@
 
   cylinder(-5,.59,-4.1,.42,.18,M.bowl);
 
-  // WYBIEG – Z PRZODU KLATKI
+  // WYBIEG
 
   const penX=-5;
   const penZ=4.8;
@@ -174,38 +174,34 @@
     box("gorna listwa",x,1.12,z,w+.08,.08,d+.08,M.black);
   }
 
-  // BOKI WYBIEGU
-
   fence(-11.5,4.8,.13,11);
   fence(1.5,4.8,.13,11);
-
-  // PRZÓD WYBIEGU
-
   fence(-5,10.3,13,.13);
 
-  // TYŁ WYBIEGU – DWA ODCINKI I OTWÓR NA RAMPĘ
+  // TYŁ WYBIEGU – OTWÓR NA KLAPKĘ
 
   fence(-8.9,-.7,5.2,.13);
   fence(-1.1,-.7,5.2,.13);
 
-  // SZEROKA RAMPA
+  // KLAPKA / PRZEJŚCIE – WYPROSTOWANE
 
   const ramp = new THREE.Mesh(
     new THREE.BoxGeometry(3.1,.22,4.2),
     M.lightWood
   );
-  ramp.position.set(-5,.34,-.7);
-  ramp.rotation.x=-.13;
+
+  ramp.position.set(-5,.28,-.7);
+  ramp.rotation.set(0,0,0);
   ramp.castShadow=true;
   ramp.receiveShadow=true;
   scene.add(ramp);
 
-  // BOCZNE KRAWĘDZIE RAMPY
+  // BOCZNE KRAWĘDZIE PRZEJŚCIA
 
-  box("rampa bok lewy",-6.6,.48,-.7,.12,.3,4.2,M.wood);
-  box("rampa bok prawy",-3.4,.48,-.7,.12,.3,4.2,M.wood);
+  box("rampa bok lewy",-6.6,.40,-.7,.12,.3,4.2,M.wood);
+  box("rampa bok prawy",-3.4,.40,-.7,.12,.3,4.2,M.wood);
 
-  // TUNELE – TYLKO W WYBIEGU, Z DALEKA OD SPAWNÓW
+  // TUNELE
 
   function tunnel(x,z,length,rotation=0){
     const group=new THREE.Group();
@@ -231,18 +227,16 @@
     group.position.set(x,.72,z);
     group.rotation.y=rotation;
     scene.add(group);
-
-    // Tunel jest dekoracją – nie blokuje wejścia świnkom.
   }
 
   tunnel(-9,3,2.5);
   tunnel(-1,5,2.5,Math.PI/2);
 
-  // DREWNIANY MOSTEK
+  // MOSTEK
 
   box("mostek",-8,.12,7,2.4,.18,1.1,M.wood,false);
 
-  // DOMKI W WYBIEGU
+  // DOMEK W WYBIEGU
 
   function smallHut(x,z,color){
     box("domek wybieg",x,.55,z,1.8,1.0,1.5,color);
@@ -282,16 +276,14 @@
     if(x>-9.35 && x<-.65 && z>-9.0 && z<-3.0)
       return .51;
 
-    // Rampa – płynne zejście z klatki
-    if(x>-6.45 && x<-3.55 && z>=-3.0 && z<1.4){
-      const t=THREE.MathUtils.clamp((z+3.0)/4.4,0,1);
-      return .51*(1-t);
-    }
+    // PŁASKA KLAPKA – BEZ POCHYLENIA
+    if(x>-6.45 && x<-3.55 && z>=-3.0 && z<1.4)
+      return .28;
 
     return 0;
   }
 
-  // KOLIZJE – ZAPAS MIEJSCA DLA DUŻEJ ŚWINKI
+  // KOLIZJE
 
   const pigRadius=.48;
 
@@ -331,7 +323,8 @@
     const g=new THREE.Group();
     const isTofik=name==="Tofik";
 
-    const coat=isTofik?M.black:M.white;
+    // TOFIK JEST JAŚNIEJSZY, OREO CIEMNIEJSZY
+    const coat=isTofik?M.white:M.black;
 
     // TUŁÓW
     sphere(g,coat,0,.48,0,.55,.42,.72);
@@ -340,14 +333,16 @@
     sphere(g,coat,0,.58,.52,.43,.36,.43);
 
     if(isTofik){
-      sphere(g,M.white,-.17,.77,.03,.23,.14,.43);
+      // JASNE FUTERKO I POMARAŃCZOWE ŁATKI
+      sphere(g,M.orange,-.17,.77,.03,.23,.14,.43);
       sphere(g,M.orange,.23,.72,-.15,.22,.14,.35);
       sphere(g,M.white,0,.58,.88,.25,.19,.14);
       sphere(g,M.orange,-.22,.66,.56,.18,.16,.2);
     }else{
+      // CIEMNE FUTERKO I JAŚNIEJSZE ŁATKI
       sphere(g,M.orange,-.2,.75,-.1,.22,.15,.37);
-      sphere(g,M.black,.22,.75,.05,.22,.15,.35);
-      sphere(g,M.black,.18,.62,.65,.2,.17,.19);
+      sphere(g,M.white,.22,.75,.05,.22,.15,.35);
+      sphere(g,M.white,.18,.62,.65,.2,.17,.19);
       sphere(g,M.orange,-.18,.62,.72,.18,.15,.15);
     }
 
@@ -379,7 +374,7 @@
     Oreo:makePig("Oreo")
   };
 
-  // BEZPIECZNE SPAWNY – WOLNE MIEJSCA W KLATCE
+  // SPAWNY
 
   const SPAWN={
     Tofik:{x:-7.1,z:-5.2},
