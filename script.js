@@ -116,37 +116,41 @@
   box("lewa sciana",-19.8,3,0,.3,6,40,M.wall,false);
   box("prawa sciana",19.8,3,0,.3,6,40,M.wall,false);
 
-  // MEBLE W POKOJU
+  // MEBLE W POKOJU – WIĘKSZA SKALA
 
-// DYWAN
-box("dywan",8,-.08,-5,8,.08,5,mat(0x9b7665),false);
+const furnitureWood = mat(0x80502f);
+const sofaMat = mat(0x668b91);
+const carpetMat = mat(0x9b7665);
 
-// SOFA
-box("sofa siedzisko",8,.45,-6,3,.65,1.2,mat(0x668b91));
-box("sofa oparcie",8,1.0,-6.5,3,1.0,.25,mat(0x52777e));
-box("sofa bok lewy",6.55,.65,-6,.25,.8,1.2,mat(0x52777e));
-box("sofa bok prawy",9.45,.65,-6,.25,.8,1.2,mat(0x52777e));
+// DUŻY DYWAN
+box("duzy dywan",8,-.08,-5,9,.08,6,carpetMat,false);
 
-// STOLIK
-box("stolik blat",8,.65,-2.8,2,.15,1.2,mat(0x946039));
-box("stolik noga",8,.3,-2.8,.18,.6,.18,mat(0x946039));
+// DUŻA SOFA
+box("sofa siedzisko",8,.9,-7,5,.65,1.8,sofaMat);
+box("sofa oparcie",8,1.75,-7.8,5,1.3,.3,sofaMat);
+box("sofa bok lewy",5.55,1.15,-7, .4,1.0,1.8,sofaMat);
+box("sofa bok prawy",10.45,1.15,-7,.4,1.0,1.8,sofaMat);
+
+// DUŻY STOLIK
+box("stolik blat",8,1.0,-3.5,3.5,.18,2,furnitureWood);
+box("stolik noga",8,.5,-3.5,.35,1,.35,furnitureWood);
 
 // SZAFKA RTV
-box("szafka RTV",13,.5,-9,2.5,.9,.7,mat(0x946039));
+box("szafka RTV",14,1.0,-10,4,.9,1.2,furnitureWood);
 
 // TELEWIZOR
-box("telewizor",13,1.5,-9.25,2.2,1.3,.12,mat(0x171719));
+box("telewizor",14,2.7,-10.65,3.5,2,.15,M.black);
 
 // REGAŁ
-box("regal",15,.9,-3,1.2,1.8,.5,mat(0x946039));
+box("regal",15,2,-3,2.2,4,.8,furnitureWood);
 
-for(let y of [.4,.9,1.4]){
-  box("polka",15,y,-2.72,1.1,.07,.45,mat(0xc58b50));
+for(let y of [.7,1.6,2.5,3.4]){
+  box("polka",15,y,-2.55,2,.12,.65,M.lightWood);
 }
 
-// ROŚLINA
-cylinder(11,.35,-1, .35,.7,mat(0x946039));
-sphere(scene,mat(0x398044),11,.95,-1,.45,.65,.45);
+// DUŻA ROŚLINA
+cylinder(11,.5,-1,.6,1, furnitureWood);
+sphere(scene,mat(0x398044),11,2,-1,.8,1.2,.8);
   // KLATKA
 
   const cageX=-5;
@@ -628,9 +632,8 @@ function smallHut(x,z,color){
         side/=len;
       }
 
-      const moveX=side*Math.cos(cameraAngle)+forward*Math.sin(cameraAngle);
-      const moveZ=-forward*Math.cos(cameraAngle)+side*Math.sin(cameraAngle);
-
+      const moveX=side*Math.cos(cameraAngle)-forward*Math.sin(cameraAngle);
+const moveZ=forward*Math.cos(cameraAngle)+side*Math.sin(cameraAngle);
       const dx=moveX*3.2*dt;
       const dz=moveZ*3.2*dt;
 
