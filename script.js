@@ -116,6 +116,37 @@
   box("lewa sciana",-19.8,3,0,.3,6,40,M.wall,false);
   box("prawa sciana",19.8,3,0,.3,6,40,M.wall,false);
 
+  // MEBLE W POKOJU
+
+// DYWAN
+box("dywan",8,-.08,-5,8,.08,5,mat(0x9b7665),false);
+
+// SOFA
+box("sofa siedzisko",8,.45,-6,3,.65,1.2,mat(0x668b91));
+box("sofa oparcie",8,1.0,-6.5,3,1.0,.25,mat(0x52777e));
+box("sofa bok lewy",6.55,.65,-6,.25,.8,1.2,mat(0x52777e));
+box("sofa bok prawy",9.45,.65,-6,.25,.8,1.2,mat(0x52777e));
+
+// STOLIK
+box("stolik blat",8,.65,-2.8,2,.15,1.2,mat(0x946039));
+box("stolik noga",8,.3,-2.8,.18,.6,.18,mat(0x946039));
+
+// SZAFKA RTV
+box("szafka RTV",13,.5,-9,2.5,.9,.7,mat(0x946039));
+
+// TELEWIZOR
+box("telewizor",13,1.5,-9.25,2.2,1.3,.12,mat(0x171719));
+
+// REGAŁ
+box("regal",15,.9,-3,1.2,1.8,.5,mat(0x946039));
+
+for(let y of [.4,.9,1.4]){
+  box("polka",15,y,-2.72,1.1,.07,.45,mat(0xc58b50));
+}
+
+// ROŚLINA
+cylinder(11,.35,-1, .35,.7,mat(0x946039));
+sphere(scene,mat(0x398044),11,.95,-1,.45,.65,.45);
   // KLATKA
 
   const cageX=-5;
@@ -147,16 +178,21 @@
     cylinder(x,1.2,-2.8,.025,1.4,M.metal);
   }
 
-  // DOMKI W KLATCE
-
   function hut(x,z){
-    box("domek",x,1.0,z,1.7,1.0,1.5,M.wood);
-    box("dach",x,1.55,z,1.9,.16,1.7,M.lightWood);
-    box("wejscie",x,.55,z+.76,.65,.65,.025,M.black,false);
-  }
+  // ŚCIANY BOCZNE
+  box("domek lewy bok",x-.8,1.0,z,.12,1.0,1.5,M.wood);
+  box("domek prawy bok",x+.8,1.0,z,.12,1.0,1.5,M.wood);
 
-  hut(-8,-7.8);
-  hut(-2,-7.8);
+  // TYLNA ŚCIANA
+  box("domek tyl",x,1.0,z-.7,1.7,1.0,.12,M.wood);
+
+  // PRZÓD – DWA KAWAŁKI Z SZEROKIM WEJŚCIEM
+  box("domek przod lewy",x-.72,1.0,z+.7,.26,1.0,.12,M.wood);
+  box("domek przod prawy",x+.72,1.0,z+.7,.26,1.0,.12,M.wood);
+
+  // DACH
+  box("dach",x,1.55,z,1.9,.16,1.7,M.lightWood,false);
+  }
 
   // MISKA
 
@@ -238,14 +274,18 @@
 
   // DOMEK W WYBIEGU
 
-  function smallHut(x,z,color){
-    box("domek wybieg",x,.55,z,1.8,1.0,1.5,color);
-    box("dach domku",x,1.1,z,1.95,.15,1.65,M.lightWood);
-    box("wejscie domku",x,.38,z+.76,.7,.65,.03,M.black,false);
-  }
+  
+function smallHut(x,z,color){
+  box("domek bok lewy",x-.85,.55,z,.12,1.0,1.5,color);
+  box("domek bok prawy",x+.85,.55,z,.12,1.0,1.5,color);
 
-  smallHut(-2,8,M.white);
+  box("domek tyl",x,.55,z-.7,1.8,1.0,.12,color);
 
+  box("domek przod lewy",x-.75,.55,z+.7,.3,1.0,.12,color);
+  box("domek przod prawy",x+.75,.55,z+.7,.3,1.0,.12,color);
+
+  box("dach domku",x,1.1,z,1.95,.15,1.65,M.lightWood,false);
+}
   // OGÓRKI
 
   function cucumber(x,z){
