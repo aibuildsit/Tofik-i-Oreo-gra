@@ -2,11 +2,482 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tofik i Oreo Online</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tofik i Oreo 2D</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #29251f;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    margin: 12px;
+    color: #e7d2a7;
+}
+
+#gra {
+    width: 95%;
+    max-width: 1000px;
+    margin: auto;
+}
+
+canvas {
+    width: 100%;
+    background: #e7dfc9;
+    border: 5px solid #8a633c;
+    border-radius: 10px;
+    display: block;
+}
+
+#panel {
+    background: #44392e;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 10px;
+}
+
+button {
+    background: #9c7445;
+    color: white;
+    border: 2px solid #d5b17b;
+    border-radius: 8px;
+    padding: 11px 15px;
+    margin: 4px;
+    font-size: 15px;
+}
+
+button:active {
+    background: #65472b;
+}
+
+#statystyki {
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+#sterowanie {
+    margin-top: 10px;
+}
+
+</style>
 </head>
+
 <body>
-  <script type="module" src="./script.js"></script>
+
+<h1>🐹 Tofik i Oreo</h1>
+
+<div id="gra">
+
+<canvas id="canvas" width="900" height="450"></canvas>
+
+<div id="panel">
+
+<div id="wybrana">Sterujesz: Tofik</div>
+
+<div id="statystyki"></div>
+
+<button onclick="zmienPostac()">Przełącz Tofik / Oreo</button>
+<button onclick="jedz()">Jedz ogórka</button>
+<button onclick="pij()">Pij wodę</button>
+<button onclick="spij()">Śpij</button>
+
+<div id="komunikat">Witaj w klatce!</div>
+
+</div>
+
+<div id="sterowanie">
+    <button onclick="ruch(-1,0)">⬅️</button>
+    <button onclick="ruch(0,-1)">⬆️</button>
+    <button onclick="ruch(0,1)">⬇️</button>
+    <button onclick="ruch(1,0)">➡️</button>
+</div>
+
+</div>
+
+<script>
+
+// ==================================
+// 1. ZAPIS I STATYSTYKI
+// ==================================
+
+const domyslneDane = {
+    ogorkiTofika: 10,
+    ogorkiOreo: 0,
+
+    sianoTofika: 100,
+    sianoOreo: 150,
+
+    tofikGlodny: 1,
+    oreoGlodny: 0,
+
+    oreoChceSpać: 1,
+    tofikChceSpać: 0,
+
+    oreoChcePic: 0,
+    tofikChcePic: 1,
+
+    napelnieniePoidla: 100
+};
+
+let dane;
+
+try {
+    dane = {
+        ...domyslneDane,
+        ...JSON.parse(localStorage.getItem("tofikOreoZapis") || "{}")
+    };
+} catch {
+    dane = {...domyslneDane};
+}
+
+function zapisz() {
+    localStorage.setItem(
+        "tofikOreoZapis",
+        JSON.stringify(dane)
+    );
+}
+
+// ==================================
+// 2. POSTACIE
+// ==================================
+
+let tofik = {
+    x: 200,
+    y: 340,
+    kolor: "#b7834e"
+};
+
+let oreo = {
+    x: 350,
+    y: 340,
+    kolor: "#f0eee7"
+};
+
+let aktywnaPostac = "tofik";
+
+function postac() {
+    return aktywnaPostac === "tofik" ? tofik : oreo;
+}
+
+function zmienPostac() {
+    aktywnaPostac =
+        aktywnaPostac === "tofik" ? "oreo" : "tofik";
+
+    aktualizujPanel();
+    rysuj();
+}
+
+// ==================================
+// 3. GRAFIKA
+// ==================================
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function tekst(text, x, y, size = 20) {
+    ctx.font = size + "px Arial";
+    ctx.fillStyle = "#392b20";
+    ctx.fillText(text, x, y);
+}
+
+function rysujKlatke() {
+
+    // Tło
+    ctx.fillStyle = "#e7d9bb";
+    ctx.fillRect(0, 0, 900, 450);
+
+    // Tylna ściana
+    ctx.fillStyle = "#c69b6b";
+    ctx.fillRect(0, 0, 900, 300);
+
+    // Deski
+    ctx.strokeStyle = "#a77a4d";
+    ctx.lineWidth = 3;
+
+    for (let y = 40; y < 300; y += 55) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(900, y);
+        ctx.stroke();
+    }
+
+    // Podłoże
+    ctx.fillStyle = "#d8c49c";
+    ctx.fillRect(0, 300, 900, 150);
+
+    // Trociny
+    for (let i = 0; i < 250; i++) {
+        let x = (i * 73) % 900;
+        let y = 305 + (i * 37) % 140;
+
+        ctx.fillStyle = i % 2 ? "#b99b6d" : "#f0dfb8";
+        ctx.fillRect(x, y, 4, 2);
+    }
+
+    // Domek 1
+    ctx.fillStyle = "#a16c46";
+    ctx.beginPath();
+    ctx.moveTo(90, 300);
+    ctx.lineTo(160, 205);
+    ctx.lineTo(230, 300);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wejście
+    ctx.fillStyle = "#493225";
+    ctx.beginPath();
+    ctx.arc(160, 300, 27, Math.PI, 0);
+    ctx.fill();
+
+    // Domek 2
+    ctx.fillStyle = "#777b9c";
+    ctx.beginPath();
+    ctx.moveTo(640, 300);
+    ctx.lineTo(710, 205);
+    ctx.lineTo(780, 300);
+    ctx.closePath();
+    ctx.fill();
+
+    // Poidło
+    ctx.fillStyle = "#8cc9e0";
+    ctx.fillRect(30, 55, 35, 100);
+
+    ctx.fillStyle = "#777";
+    ctx.fillRect(42, 150, 8, 65);
+
+    // Siano
+    ctx.fillStyle = "#8c9b3b";
+    ctx.fillRect(360, 260, 100, 25);
+
+    for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = "#c5a449";
+        ctx.fillRect(365 + i * 9, 250 - (i % 3) * 5, 4, 35);
+    }
+
+    // Ogórek
+    ctx.fillStyle = "#458c3b";
+    ctx.beginPath();
+    ctx.ellipse(520, 285, 30, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    tekst("POIDŁO", 20, 35, 14);
+    tekst("SIANO", 380, 245, 14);
+    tekst("OGÓREK", 490, 260, 14);
+}
+
+function rysujSwinke(p, nazwa, kolor) {
+
+    // Cień
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 12, 38, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tułów
+    ctx.fillStyle = kolor;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y - 5, 37, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Głowa
+    ctx.beginPath();
+    ctx.ellipse(p.x + 27, p.y - 20, 23, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Uszy
+    ctx.fillStyle = "#d9a3a0";
+    ctx.beginPath();
+    ctx.ellipse(p.x + 17, p.y - 39, 9, 12, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(p.x + 42, p.y - 38, 9, 12, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Oczy
+    ctx.fillStyle = "#211b18";
+    ctx.beginPath();
+    ctx.arc(p.x + 35, p.y - 24, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nos
+    ctx.fillStyle = "#d88989";
+    ctx.beginPath();
+    ctx.arc(p.x + 49, p.y - 14, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nóżki
+    ctx.fillStyle = "#8a6046";
+
+    ctx.fillRect(p.x - 20, p.y + 14, 9, 10);
+    ctx.fillRect(p.x + 15, p.y + 14, 9, 10);
+
+    tekst(nazwa, p.x - 22, p.y - 55, 14);
+}
+
+function rysuj() {
+
+    rysujKlatke();
+
+    rysujSwinke(tofik, "Tofik", "#b7834e");
+    rysujSwinke(oreo, "Oreo", "#f0eee7");
+
+    // Ramka aktywnej postaci
+    let p = postac();
+
+    ctx.strokeStyle = "#267bd0";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(p.x - 42, p.y - 54, 95, 90);
+}
+
+// ==================================
+// 4. PORUSZANIE
+// ==================================
+
+function ruch(x, y) {
+
+    let p = postac();
+
+    p.x += x * 15;
+    p.y += y * 15;
+
+    p.x = Math.max(45, Math.min(850, p.x));
+    p.y = Math.max(320, Math.min(400, p.y));
+
+    rysuj();
+}
+
+document.addEventListener("keydown", function(e) {
+
+    if (e.key === "ArrowLeft" || e.key === "a") ruch(-1,0);
+    if (e.key === "ArrowRight" || e.key === "d") ruch(1,0);
+    if (e.key === "ArrowUp" || e.key === "w") ruch(0,-1);
+    if (e.key === "ArrowDown" || e.key === "s") ruch(0,1);
+
+    if (e.key.toLowerCase() === "e") zmienPostac();
+
+});
+
+// ==================================
+// 5. JEDZENIE
+// ==================================
+
+function jedz() {
+
+    if (aktywnaPostac === "tofik") {
+
+        if (dane.ogorkiTofika > 0) {
+            dane.ogorkiTofika--;
+            dane.tofikGlodny = 0;
+            pokaz("Tofik zjadł ogórka!");
+        } else {
+            pokaz("Tofik nie ma ogórków!");
+        }
+
+    } else {
+
+        if (dane.ogorkiOreo > 0) {
+            dane.ogorkiOreo--;
+            dane.oreoGlodny = 0;
+            pokaz("Oreo zjadł ogórka!");
+        } else {
+            pokaz("Oreo nie ma ogórków!");
+        }
+    }
+
+    zapisz();
+    aktualizujPanel();
+}
+
+// ==================================
+// 6. PICIE
+// ==================================
+
+function pij() {
+
+    if (dane.napelnieniePoidla >= 5) {
+
+        dane.napelnieniePoidla -= 5;
+
+        if (aktywnaPostac === "tofik") {
+            dane.tofikChcePic = 0;
+        } else {
+            dane.oreoChcePic = 0;
+        }
+
+        pokaz(postac().x === tofik.x
+            ? "Świnka napiła się wody!"
+            : "Świnka napiła się wody!");
+
+    } else {
+        pokaz("Poidło jest puste!");
+    }
+
+    zapisz();
+    aktualizujPanel();
+}
+
+// ==================================
+// 7. SPANIE
+// ==================================
+
+function spij() {
+
+    if (aktywnaPostac === "tofik") {
+        dane.tofikChceSpać = 0;
+    } else {
+        dane.oreoChceSpać = 0;
+    }
+
+    pokaz("Świnka odpoczęła!");
+    zapisz();
+    aktualizujPanel();
+}
+
+// ==================================
+// 8. PANEL
+// ==================================
+
+function aktualizujPanel() {
+
+    document.getElementById("wybrana").textContent =
+        "Sterujesz: " +
+        (aktywnaPostac === "tofik" ? "Tofik" : "Oreo");
+
+    document.getElementById("statystyki").innerHTML = `
+        🥒 Ogórki Tofika: ${dane.ogorkiTofika}<br>
+        🥒 Ogórki Oreo: ${dane.ogorkiOreo}<br>
+        🌾 Siano Tofika: ${dane.sianoTofika}<br>
+        🌾 Siano Oreo: ${dane.sianoOreo}<br>
+        🥤 Woda: ${dane.napelnieniePoidla}%<br>
+        Tofik – głodny: ${dane.tofikGlodny} |
+        chce pić: ${dane.tofikChcePic} |
+        chce spać: ${dane.tofikChceSpać}<br>
+        Oreo – głodny: ${dane.oreoGlodny} |
+        chce pić: ${dane.oreoChcePic} |
+        chce spać: ${dane.oreoChceSpać}
+    `;
+}
+
+function pokaz(wiadomosc) {
+    document.getElementById("komunikat").textContent =
+        wiadomosc;
+}
+
+// ==================================
+// 9. START
+// ==================================
+
+aktualizujPanel();
+rysuj();
+
+</script>
+
 </body>
 </html>
